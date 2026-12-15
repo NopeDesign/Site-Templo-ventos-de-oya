@@ -6,82 +6,266 @@ import {
 let girasCacheLocal = [];
 let escalasCacheLocal = [];
 let presencasCacheLocal = [];
+let avisosCacheLocal = [];
 let timerPresencasRealtime = null;
 const timersBadgesRealtime = {};
 
-// Garante que apenas administradores acedam a esta pasta[cite: 54]
+const PRECEITO_PADRAO = "Proibido carne vermelha, bebida alcoólica e relação sexual 24h antes.";
+
+const TEMPLATES_GIRA = {
+    "Pretos Velhos": { roupa: "Branca", banho: PRECEITO_PADRAO },
+    "Caboclos": { roupa: "Branca", banho: PRECEITO_PADRAO },
+    "Boiadeiros": { roupa: "Branca", banho: PRECEITO_PADRAO },
+    "Baianos": { roupa: "Branca", banho: PRECEITO_PADRAO },
+    "Malandros": { roupa: "Branca e Vermelha", banho: `Alecrim, Levante e Peregum Roxo | ${PRECEITO_PADRAO}` },
+    "Exu e Pombagira": { roupa: "Preta e Vermelha", banho: PRECEITO_PADRAO },
+    "Exu Mirim": { roupa: "Branca (Outra cor apenas se a mãe liberar)", banho: `Palha de alho, Hortelã e Alecrim | ${PRECEITO_PADRAO}` },
+    "Marinheiros": { roupa: "Branca", banho: PRECEITO_PADRAO },
+    "Erês": { roupa: "Branca", banho: PRECEITO_PADRAO },
+    "Desenvolvimento": { roupa: "Branca", banho: PRECEITO_PADRAO }
+};
+
+let roupaEditadaManualmente = false;
+let banhoEditadoManualmente = false;
+
+// Pausa animações contínuas quando a aba estiver oculta
+function sincronizarVisibilidadeAnimacoes() {
+    document.body.classList.toggle('aba-oculta', document.hidden);
+}
+document.addEventListener('visibilitychange', sincronizarVisibilidadeAnimacoes);
+sincronizarVisibilidadeAnimacoes();
+
+// Garante que apenas administradores acedam a esta pasta
 const adminAtivo = exigirSessao(true);
 
-// Preenche as datas padrão nos formulários ao abrir a página[cite: 54]
+// Preenche as datas padrão nos formulários ao abrir a página
 const inputGiraData = document.getElementById('gira-data');
 if (inputGiraData) inputGiraData.value = dataHoje;
 
 const inputAvisoValidade = document.getElementById('aviso-validade');
 if (inputAvisoValidade) inputAvisoValidade.value = dataHoje;
 
+// Monitora alterações manuais nos campos de roupa e banho
+const inputGiraRoupa = document.getElementById('gira-roupa');
+if (inputGiraRoupa) {
+    inputGiraRoupa.addEventListener('input', () => {
+        roupaEditadaManualmente = inputGiraRoupa.value.trim() !== '';
+    });
+}
+
+const inputGiraBanho = document.getElementById('gira-banho');
+if (inputGiraBanho) {
+    inputGiraBanho.addEventListener('input', () => {
+        banhoEditadoManualmente = inputGiraBanho.value.trim() !== '';
+    });
+}
+
+function normalizarTextoBusca(texto) {
+    return String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
 // =========================================================================
-// 1. PREENCHIMENTO AUTOMÁTICO DE ROUPA E PRECEITO POR LINHA DE TRABALHO
+// 1. PREENCHIMENTO INTELIGENTE DE ROUPA E PRECEITO POR LINHA DE TRABALHO
 // =========================================================================
 export function atualizarResumoGira() {
-    const linha = document.getElementById('gira-template').value;
+    const inputTemplate = document.getElementById('gira-template');
     const inputRoupa = document.getElementById('gira-roupa');
     const inputBanho = document.getElementById('gira-banho');
-    const preceitoPadrao = "Proibido carne vermelha, bebida alcoólica e relação sexual 24h antes.";
-    
-    inputBanho.value = "";
-    inputRoupa.value = "Branca";
+    if (!inputTemplate || !inputRoupa || !inputBanho) return;
 
-    if (linha === "Exu e Pombagira") {
-        inputRoupa.value = "Preta e Vermelha";
-        inputBanho.value = preceitoPadrao;
-    } else if (linha === "Malandros") {
-        inputRoupa.value = "Branca e Vermelha";
-        inputBanho.value = `Alecrim, Levante e Peregum Roxo | ${preceitoPadrao}`;
-    } else if (linha === "Exu Mirim") {
-        inputRoupa.value = "Branca (Outra cor apenas se a mãe liberar)";
-        inputBanho.value = `Palha de alho, Hortelã e Alecrim | ${preceitoPadrao}`;
-    } else {
-        inputBanho.value = preceitoPadrao;
+    const linha = inputTemplate.value.trim();
+    if (!linha) return;
+
+    const templateSelecionado = TEMPLATES_GIRA[linha];
+
+    if (templateSelecionado) {
+        if (!roupaEditadaManualmente || inputRoupa.value.trim() === '') {
+            inputRoupa.value = templateSelecionado.roupa;
+            roupaEditadaManualmente = false;
+        }
+        if (!banhoEditadoManualmente || inputBanho.value.trim() === '') {
+            inputBanho.value = templateSelecionado.banho;
+            banhoEditadoManualmente = false;
+        }
+        return;
+    }
+
+    if (inputRoupa.value.trim() === '') {
+        inputRoupa.value = "Branca";
+        roupaEditadaManualmente = false;
+    }
+    if (inputBanho.value.trim() === '') {
+        inputBanho.value = PRECEITO_PADRAO;
+        banhoEditadoManualmente = false;
     }
 }
 
 // =========================================================================
-// 2. AGENDAR NOVA GIRA E LISTAR GIRAS COM CHECK-IN DA CORRENTE
+// 2. AGENDAR, EDITAR, FILTRAR E LISTAR GIRAS COM CHECK-IN DA CORRENTE
 // =========================================================================
+export function editarGiraAdmin(id) {
+    const gira = girasCacheLocal.find(g => String(g.id) === String(id));
+    if (!gira) return;
+
+    document.getElementById('gira-edit-id').value = gira.id;
+    document.getElementById('gira-data').value = gira.data || dataHoje;
+    document.getElementById('gira-template').value = gira.linha_trabalho || '';
+    document.getElementById('gira-abertura').value = gira.horario_abertura ? gira.horario_abertura.substring(0, 5) : '19:00';
+    document.getElementById('gira-fechamento').value = gira.horario_fechamento ? gira.horario_fechamento.substring(0, 5) : '22:00';
+    document.getElementById('gira-roupa').value = gira.roupa || 'Branca';
+    document.getElementById('gira-banho').value = gira.banho_ervas || '';
+
+    roupaEditadaManualmente = true;
+    banhoEditadoManualmente = true;
+
+    const titulo = document.getElementById('titulo-form-gira');
+    if (titulo) titulo.innerText = 'Editar Gira Agendada';
+
+    const labelBtn = document.getElementById('label-btn-salvar-gira');
+    if (labelBtn) labelBtn.innerText = 'Salvar Alterações da Gira';
+
+    const btnCancelar = document.getElementById('btn-cancelar-edicao-gira');
+    if (btnCancelar) btnCancelar.classList.remove('hidden');
+
+    const secaoForm = document.getElementById('form-gira');
+    if (secaoForm) secaoForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+export function cancelarEdicaoGira() {
+    const formGira = document.getElementById('form-agendar-gira');
+    if (formGira) formGira.reset();
+
+    const inputEditId = document.getElementById('gira-edit-id');
+    if (inputEditId) inputEditId.value = '';
+
+    roupaEditadaManualmente = false;
+    banhoEditadoManualmente = false;
+
+    if (inputGiraData) inputGiraData.value = dataHoje;
+    document.getElementById('gira-abertura').value = '19:00';
+    document.getElementById('gira-fechamento').value = '22:00';
+    document.getElementById('gira-roupa').value = 'Branca';
+
+    const titulo = document.getElementById('titulo-form-gira');
+    if (titulo) titulo.innerText = 'Agendar Nova Gira';
+
+    const labelBtn = document.getElementById('label-btn-salvar-gira');
+    if (labelBtn) labelBtn.innerText = 'Publicar Agendamento no Calendário';
+
+    const btnCancelar = document.getElementById('btn-cancelar-edicao-gira');
+    if (btnCancelar) btnCancelar.classList.add('hidden');
+}
+
 export async function salvarGira(event) {
     event.preventDefault();
     const btn = document.getElementById('btn-salvar-gira');
     if (btn) btn.disabled = true;
 
-    const { error } = await supabase.from('giras').insert([{
+    const editId = document.getElementById('gira-edit-id').value.trim();
+    const dadosGira = {
         data: document.getElementById('gira-data').value, 
         linha_trabalho: document.getElementById('gira-template').value.trim(), 
         horario_abertura: document.getElementById('gira-abertura').value, 
         horario_fechamento: document.getElementById('gira-fechamento').value, 
         roupa: document.getElementById('gira-roupa').value.trim() || 'Branca', 
         banho_ervas: document.getElementById('gira-banho').value.trim() 
-    }]);
+    };
+
+    let erroOperacao = null;
+
+    if (editId) {
+        const { data, error } = await supabase
+            .from('giras')
+            .update(dadosGira)
+            .eq('id', editId)
+            .select('id');
+
+        if (error) {
+            erroOperacao = error;
+        } else if (!data || data.length === 0) {
+            erroOperacao = { message: 'Permissão de atualização (UPDATE) bloqueada no Supabase para a tabela giras.' };
+        }
+    } else {
+        const { error } = await supabase.from('giras').insert([dadosGira]);
+        erroOperacao = error;
+    }
 
     if (btn) btn.disabled = false;
 
-    if (!error) { 
-        mostrarToast('Gira Agendada!', 'O calendário oficial da corrente foi atualizado.');
-        document.getElementById('form-gira').querySelector('form').reset();
-        if (inputGiraData) inputGiraData.value = dataHoje;
-        document.getElementById('gira-abertura').value = '19:00';
-        document.getElementById('gira-fechamento').value = '22:00';
-        document.getElementById('gira-roupa').value = 'Branca';
+    if (!erroOperacao) { 
+        mostrarToast(
+            editId ? 'Gira Atualizada!' : 'Gira Agendada!',
+            editId ? 'As alterações da gira foram salvas no calendário.' : 'O calendário oficial da corrente foi atualizado.'
+        );
+        cancelarEdicaoGira();
         carregarGirasAdmin(); 
     } else {
-        alert("Erro ao publicar o agendamento da gira.");
+        console.error('Erro ao salvar gira:', erroOperacao);
+        mostrarToast('Erro ao Salvar Gira', erroOperacao.message || 'Não foi possível salvar o agendamento da gira.');
     }
+}
+
+function atualizarOpcoesMesGiras() {
+    const selectMes = document.getElementById('filtro-giras-mes');
+    if (!selectMes) return;
+
+    const valorAtual = selectMes.value || 'TODOS';
+    const contagemPorMes = {};
+
+    girasCacheLocal.forEach((gira) => {
+        if (!gira.data) return;
+        const chaveMes = gira.data.substring(0, 7);
+        contagemPorMes[chaveMes] = (contagemPorMes[chaveMes] || 0) + 1;
+    });
+
+    const mesesOrdenados = Object.keys(contagemPorMes).sort();
+    let opcoesHtml = `<option value="TODOS">Todos os Meses (${girasCacheLocal.length})</option>`;
+
+    mesesOrdenados.forEach((chaveMes) => {
+        const [ano, mes] = chaveMes.split('-');
+        const nomeMes = mesesNomesCompletos[parseInt(mes, 10) - 1] || mes;
+        opcoesHtml += `<option value="${chaveMes}">${nomeMes} ${ano} (${contagemPorMes[chaveMes]})</option>`;
+    });
+
+    selectMes.innerHTML = opcoesHtml;
+    selectMes.value = mesesOrdenados.includes(valorAtual) ? valorAtual : 'TODOS';
+}
+
+export function filtrarGirasAdmin() {
+    renderizarGirasCacheAdmin();
+}
+
+export function limparFiltrosGirasAdmin() {
+    const inputBusca = document.getElementById('filtro-giras-busca');
+    const selectMes = document.getElementById('filtro-giras-mes');
+    if (inputBusca) inputBusca.value = '';
+    if (selectMes) selectMes.value = 'TODOS';
+    renderizarGirasCacheAdmin();
 }
 
 function renderizarGirasCacheAdmin() {
     const containerAdmin = document.getElementById('container-giras-admin');
     if (!containerAdmin) return;
 
+    const inputBusca = document.getElementById('filtro-giras-busca');
+    const selectMes = document.getElementById('filtro-giras-mes');
+    const btnLimpar = document.getElementById('btn-limpar-filtro-giras');
+    const resumoFiltro = document.getElementById('resumo-filtro-giras');
+
+    const termoBusca = normalizarTextoBusca(inputBusca ? inputBusca.value : '');
+    const mesSelecionado = selectMes ? selectMes.value : 'TODOS';
+    const temFiltroAtivo = termoBusca !== '' || mesSelecionado !== 'TODOS';
+
+    if (btnLimpar) {
+        btnLimpar.classList.toggle('hidden', !temFiltroAtivo);
+    }
+
     if (girasCacheLocal.length === 0) { 
+        if (resumoFiltro) resumoFiltro.classList.add('hidden');
         containerAdmin.innerHTML = `
             <div class="text-center py-10 bg-[#F5F0E8]/60 rounded-2xl border border-dashed border-[#8E2638]/20">
                 <i class="fa-regular fa-calendar-xmark text-2xl text-[#8E2638]/40 mb-2"></i>
@@ -89,11 +273,63 @@ function renderizarGirasCacheAdmin() {
             </div>`;
         return; 
     }
+
+    const idProximaGira = girasCacheLocal[0].id;
+
+    const girasFiltradas = girasCacheLocal.filter((gira) => {
+        if (mesSelecionado !== 'TODOS' && (!gira.data || !gira.data.startsWith(mesSelecionado))) {
+            return false;
+        }
+
+        if (!termoBusca) return true;
+
+        const [ano, mes, dia] = (gira.data || '').split('-');
+        const nomeMes = mes ? (mesesNomesCompletos[parseInt(mes, 10) - 1] || '') : '';
+        const mesCurto = nomeMes.substring(0, 3);
+        const dataBr = dia && mes && ano ? `${dia}/${mes}/${ano} ${dia}/${mes}` : '';
+
+        const textoAlvo = normalizarTextoBusca([
+            gira.linha_trabalho,
+            gira.roupa || 'Branca',
+            gira.banho_ervas,
+            gira.data,
+            dataBr,
+            nomeMes,
+            mesCurto
+        ].join(' '));
+
+        return textoAlvo.includes(termoBusca);
+    });
+
+    if (resumoFiltro) {
+        if (temFiltroAtivo) {
+            resumoFiltro.innerHTML = `<span>Exibindo <strong class="text-[#8E2638]">${girasFiltradas.length}</strong> de ${girasCacheLocal.length} giras agendadas</span>`;
+            resumoFiltro.classList.remove('hidden');
+        } else {
+            resumoFiltro.classList.add('hidden');
+        }
+    }
+
+    if (girasFiltradas.length === 0) {
+        containerAdmin.innerHTML = `
+            <div class="text-center py-10 bg-[#F5F0E8]/60 rounded-2xl border border-dashed border-[#8E2638]/20 space-y-2.5">
+                <i class="fa-solid fa-magnifying-glass text-2xl text-[#8E2638]/40"></i>
+                <p class="text-slate-700 text-sm font-bold">Nenhuma gira encontrada para este filtro.</p>
+                <p class="text-slate-500 text-xs">Tente buscar por outra linha, vestimenta, preceito ou selecione "Todos os Meses".</p>
+                <div class="pt-2">
+                    <button type="button" onclick="limparFiltrosGirasAdmin()" class="btn-limpar-filtro">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Limpar filtros</span>
+                    </button>
+                </div>
+            </div>`;
+        return;
+    }
     
     let html = '<div class="space-y-4">';
-    girasCacheLocal.forEach((gira, index) => {
+    girasFiltradas.forEach((gira) => {
         const [ano, mes, dia] = gira.data.split('-');
-        const isProx = index === 0;
+        const isProx = gira.id === idProximaGira;
         const horaAb = gira.horario_abertura ? gira.horario_abertura.substring(0, 5) : '19:00';
         const infoRoupa = gira.roupa || 'Branca';
         
@@ -132,6 +368,9 @@ function renderizarGirasCacheAdmin() {
                     <button onclick="abrirModalPresencasAdmin('${gira.id}')" type="button" class="bg-[#8E2638] hover:bg-[#681927] text-white text-xs font-extrabold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-users-viewfinder"></i> Ver Lista de Presença
                     </button>
+                    <button onclick="editarGiraAdmin('${gira.id}')" type="button" title="Editar Gira" class="bg-[#F5F0E8] hover:bg-[#A9D8E8]/30 text-[#1e4e5f] border border-[#8E2638]/15 text-xs font-bold px-3 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
                     <button onclick="apagarGiraAdmin('${gira.id}')" type="button" title="Cancelar/Apagar Gira" class="bg-[#F5F0E8] hover:bg-red-100 text-slate-500 hover:text-red-700 border border-[#8E2638]/15 text-xs font-bold px-3 py-2 rounded-xl transition">
                         <i class="fa-solid fa-trash"></i>
                     </button>
@@ -141,14 +380,14 @@ function renderizarGirasCacheAdmin() {
         html += `
         <div class="pro-card pro-card-hover p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5 ${isProx ? "ring-2 ring-[#8E2638]/25 bg-gradient-to-r from-[#F5F0E8]/60 to-white" : ""}">
             <div class="flex flex-col items-center justify-center ${isProx ? "bg-[#8E2638] text-white shadow-md" : "bg-[#F5F0E8] text-[#8E2638] border border-[#8E2638]/20"} rounded-2xl p-3.5 min-w-[76px] text-center shrink-0">
-                <span class="text-[10px] font-extrabold uppercase tracking-widest ${isProx ? "text-[#A9D8E8]" : "text-slate-500"}">${mesesNomesCompletos[parseInt(mes)-1].substring(0,3)}</span>
+                <span class="text-[10px] font-extrabold uppercase tracking-widest ${isProx ? "text-[#A9D8E8]" : "text-slate-500"}">${mesesNomesCompletos[parseInt(mes, 10) - 1].substring(0, 3)}</span>
                 <span class="text-2xl font-black leading-none mt-1">${dia}</span>
             </div>
 
             <div class="flex-grow space-y-2.5 w-full">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h4 class="font-extrabold text-lg text-slate-900 tracking-tight">${gira.linha_trabalho}</h4>
-                    ${isProx ? `<span class="bg-[#A9D8E8]/45 text-[#1e4e5f] border border-[#A9D8E8] text-[10px] px-2.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#8E2638] animate-ping"></span> Próxima Gira</span>` : ''}
+                    ${isProx ? `<span class="bg-[#A9D8E8]/45 text-[#1e4e5f] border border-[#A9D8E8] text-[10px] px-2.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#8E2638] indicador-proxima-gira"></span> Próxima Gira</span>` : ''}
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
@@ -189,6 +428,7 @@ export async function carregarGirasAdmin() {
     escalasCacheLocal = resEscalas.data || [];
     presencasCacheLocal = resPresencas.data || [];
 
+    atualizarOpcoesMesGiras();
     renderizarGirasCacheAdmin();
 }
 
@@ -219,8 +459,15 @@ export async function apagarGiraAdmin(id) {
     if (confirm("Deseja realmente apagar esta gira do calendário?")) {
         const { error } = await supabase.from('giras').delete().eq('id', id);
         if (!error) {
+            const editIdAtual = document.getElementById('gira-edit-id').value;
+            if (String(editIdAtual) === String(id)) {
+                cancelarEdicaoGira();
+            }
             mostrarToast("Gira Removida", "O agendamento foi apagado do calendário.");
             carregarGirasAdmin();
+        } else {
+            console.error('Erro ao apagar gira:', error);
+            mostrarToast("Erro ao Remover", error.message || "Não foi possível apagar a gira do calendário.");
         }
     }
 }
@@ -300,30 +547,100 @@ export function fecharModalPresencasAdmin() {
 }
 
 // =========================================================================
-// 4. PUBLICAR E GERIR COMUNICADOS OFICIAIS DO MURAL
+// 4. PUBLICAR, EDITAR E GERIR COMUNICADOS OFICIAIS DO MURAL
 // =========================================================================
+export function editarAvisoAdmin(id) {
+    const aviso = avisosCacheLocal.find(a => String(a.id) === String(id));
+    if (!aviso) return;
+
+    document.getElementById('aviso-edit-id').value = aviso.id;
+    document.getElementById('aviso-validade').value = aviso.data_expiracao || dataHoje;
+    document.getElementById('aviso-tipo').value = aviso.tipo || 'normal';
+    document.getElementById('aviso-titulo').value = aviso.titulo || '';
+    document.getElementById('aviso-mensagem').value = aviso.mensagem || '';
+
+    const titulo = document.getElementById('titulo-form-aviso');
+    if (titulo) titulo.innerText = 'Editar Comunicado';
+
+    const labelBtn = document.getElementById('label-btn-salvar-aviso');
+    if (labelBtn) labelBtn.innerText = 'Salvar Alterações';
+
+    const btnCancelar = document.getElementById('btn-cancelar-edicao-aviso');
+    if (btnCancelar) btnCancelar.classList.remove('hidden');
+
+    const secaoForm = document.getElementById('form-aviso');
+    if (secaoForm) secaoForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+export function cancelarEdicaoAviso() {
+    const formAviso = document.getElementById('form-criar-aviso');
+    if (formAviso) formAviso.reset();
+
+    const inputEditId = document.getElementById('aviso-edit-id');
+    if (inputEditId) inputEditId.value = '';
+
+    if (inputAvisoValidade) inputAvisoValidade.value = dataHoje;
+
+    const titulo = document.getElementById('titulo-form-aviso');
+    if (titulo) titulo.innerText = 'Publicar Comunicado';
+
+    const labelBtn = document.getElementById('label-btn-salvar-aviso');
+    if (labelBtn) labelBtn.innerText = 'Distribuir Comunicado';
+
+    const btnCancelar = document.getElementById('btn-cancelar-edicao-aviso');
+    if (btnCancelar) btnCancelar.classList.add('hidden');
+}
+
 export async function salvarAviso(event) {
     event.preventDefault();
     const btn = document.getElementById('btn-salvar-aviso');
     if (btn) btn.disabled = true;
 
-    const { error } = await supabase.from('avisos').insert([{
-        data_publicacao: dataHoje, 
+    const editId = document.getElementById('aviso-edit-id').value.trim();
+    const dadosAviso = {
         data_expiracao: document.getElementById('aviso-validade').value, 
         tipo: document.getElementById('aviso-tipo').value, 
         titulo: document.getElementById('aviso-titulo').value.trim(), 
         mensagem: document.getElementById('aviso-mensagem').value.trim()
-    }]);
+    };
+
+    let erroOperacao = null;
+
+    if (editId) {
+        const { data, error } = await supabase
+            .from('avisos')
+            .update(dadosAviso)
+            .eq('id', editId)
+            .select('id');
+
+        if (error) {
+            erroOperacao = error;
+        } else if (!data || data.length === 0) {
+            erroOperacao = { message: 'Permissão de atualização (UPDATE) bloqueada no Supabase para a tabela avisos.' };
+        }
+    } else {
+        const { error } = await supabase.from('avisos').insert([{
+            data_publicacao: dataHoje,
+            data_expiracao: dadosAviso.data_expiracao,
+            tipo: dadosAviso.tipo,
+            titulo: dadosAviso.titulo,
+            mensagem: dadosAviso.mensagem
+        }]);
+        erroOperacao = error;
+    }
 
     if (btn) btn.disabled = false;
 
-    if (!error) { 
-        mostrarToast('Comunicado Publicado!', 'O aviso já está disponível no mural dos filhos.');
-        document.getElementById('form-aviso').querySelector('form').reset();
-        if (inputAvisoValidade) inputAvisoValidade.value = dataHoje;
+    if (!erroOperacao) { 
+        mostrarToast(
+            editId ? 'Comunicado Atualizado!' : 'Comunicado Publicado!',
+            editId ? 'O aviso atualizado já aparece no mural dos filhos.' : 'O aviso já está disponível no mural dos filhos.'
+        );
+        cancelarEdicaoAviso();
         carregarAvisosAdmin();
     } else {
-        alert("Erro ao publicar comunicado.");
+        console.error('Erro ao salvar aviso:', erroOperacao);
+        mostrarToast('Erro ao Salvar Aviso', erroOperacao.message || 'Não foi possível salvar o comunicado.');
     }
 }
 
@@ -338,6 +655,8 @@ export async function carregarAvisosAdmin() {
         .order('data_publicacao', { ascending: false });
 
     const avisos = data || [];
+    avisosCacheLocal = avisos;
+
     if (avisos.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-400 italic py-2 text-center">Nenhum comunicado ativo no mural.</p>`;
         return;
@@ -351,9 +670,14 @@ export async function carregarAvisosAdmin() {
                     <p class="font-extrabold text-slate-900 truncate">${a.titulo}</p>
                     <p class="text-[10px] font-semibold text-slate-500">Visível até ${expBr}</p>
                 </div>
-                <button onclick="apagarAvisoAdmin('${a.id}')" type="button" title="Remover aviso" class="text-slate-400 hover:text-[#8E2638] px-2 py-1 rounded-lg hover:bg-[#8E2638]/10 transition shrink-0">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="editarAvisoAdmin('${a.id}')" type="button" title="Editar aviso" class="text-[#1e4e5f] hover:bg-[#A9D8E8]/30 px-2 py-1 rounded-lg transition shrink-0">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button onclick="apagarAvisoAdmin('${a.id}')" type="button" title="Remover aviso" class="text-slate-400 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-100 transition shrink-0">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
             </div>
         `;
     }).join('');
@@ -363,8 +687,15 @@ export async function apagarAvisoAdmin(id) {
     if (confirm("Deseja remover este comunicado do mural?")) {
         const { error } = await supabase.from('avisos').delete().eq('id', id);
         if (!error) {
+            const editIdAtual = document.getElementById('aviso-edit-id').value;
+            if (String(editIdAtual) === String(id)) {
+                cancelarEdicaoAviso();
+            }
             mostrarToast("Aviso Removido", "O comunicado foi retirado do mural.");
             carregarAvisosAdmin();
+        } else {
+            console.error('Erro ao apagar aviso:', error);
+            mostrarToast("Erro ao Remover", error.message || "Não foi possível remover o comunicado.");
         }
     }
 }
@@ -429,7 +760,7 @@ supabase.channel('admin-giras-realtime')
                 mostrarToast(`✅ Presença Confirmada`, `${payload.new.filho_nome} confirmou presença na gira.`);
             }
         }
-        agendarAtualizacaoPresencas(pres?.gira_id || null);
+        agendarAtualizacaoPresencas(pres && pres.gira_id ? pres.gira_id : null);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_oracao' }, () => atualizarBadgeMenuAdmin('pedidos_oracao'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'doacoes_registros' }, () => atualizarBadgeMenuAdmin('doacoes_registros'))
@@ -441,10 +772,16 @@ Object.assign(window, {
     realizarLogout: realizarLogoutGlobal,
     atualizarResumoGira,
     salvarGira,
+    editarGiraAdmin,
+    cancelarEdicaoGira,
     apagarGiraAdmin,
+    filtrarGirasAdmin,
+    limparFiltrosGirasAdmin,
     abrirModalPresencasAdmin,
     fecharModalPresencasAdmin,
     salvarAviso,
+    editarAvisoAdmin,
+    cancelarEdicaoAviso,
     apagarAvisoAdmin
 });
 

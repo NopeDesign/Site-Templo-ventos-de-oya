@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Caixa Financeiro & Base de Dados | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +105,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO ENTRE TODAS AS PASTAS DO SISTEMA -->
-                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -196,6 +195,39 @@
                 </div>
             </div>
 
+            <!-- DETALHAMENTO RÁPIDO POR ORIGEM -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-[#F5F0E8]/65 border border-[#8E2638]/15 p-4 rounded-2xl flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Lançamentos Manuais</p>
+                        <p class="text-base sm:text-lg font-black text-slate-900 mt-0.5" id="caixa-origem-manuais">R$ 0,00</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-white border border-[#8E2638]/15 text-[#8E2638] flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                    </span>
+                </div>
+
+                <div class="bg-[#F5F0E8]/65 border border-[#8E2638]/15 p-4 rounded-2xl flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Mensalidades</p>
+                        <p class="text-base sm:text-lg font-black text-emerald-700 mt-0.5" id="caixa-origem-mensalidades">R$ 0,00</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-users text-xs"></i>
+                    </span>
+                </div>
+
+                <div class="bg-[#F5F0E8]/65 border border-[#8E2638]/15 p-4 rounded-2xl flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Doações PIX Confirmadas</p>
+                        <p class="text-base sm:text-lg font-black text-[#2b677a] mt-0.5" id="caixa-origem-doacoes-pix">R$ 0,00</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-white border border-[#A9D8E8] text-[#2b677a] flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-hand-holding-heart text-xs"></i>
+                    </span>
+                </div>
+            </div>
+
             <!-- FORMULÁRIO DE NOVO LANÇAMENTO MANUAL -->
             <div class="bg-[#F5F0E8]/75 p-6 rounded-2xl border border-[#8E2638]/15 space-y-4">
                 <h4 class="text-xs font-extrabold text-[#8E2638] uppercase tracking-wider flex items-center gap-2">
@@ -225,6 +257,53 @@
                     </div>
                 </form>
             </div>
+
+            <!-- FILTROS RÁPIDOS DO EXTRATO (TIPO, MÊS, BUSCA E EXPORTAÇÃO) -->
+            <div class="barra-filtros-caixa">
+                <div class="grupo-filtro-tipo" role="group" aria-label="Filtrar por tipo de movimentação">
+                    <button type="button" id="btn-filtro-tipo-todos" onclick="definirFiltroTipoCaixa('TODOS')" class="btn-filtro-tipo ativo">
+                        Todos
+                    </button>
+                    <button type="button" id="btn-filtro-tipo-entrada" onclick="definirFiltroTipoCaixa('entrada')" class="btn-filtro-tipo">
+                        <i class="fa-solid fa-arrow-down text-emerald-700"></i>
+                        <span>Entradas</span>
+                    </button>
+                    <button type="button" id="btn-filtro-tipo-saida" onclick="definirFiltroTipoCaixa('saida')" class="btn-filtro-tipo">
+                        <i class="fa-solid fa-arrow-up text-[#8E2638]"></i>
+                        <span>Saídas</span>
+                    </button>
+                </div>
+
+                <div class="grupo-busca-periodo-caixa">
+                    <div class="campo-busca-caixa">
+                        <i class="fa-solid fa-magnifying-glass icone-busca-caixa" aria-hidden="true"></i>
+                        <input
+                            type="text"
+                            id="filtro-caixa-busca"
+                            class="input-grande bg-white input-busca-caixa"
+                            placeholder="Buscar por descrição, integrante ou data..."
+                            oninput="filtrarFluxoCaixa()"
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <select id="filtro-caixa-mes" onchange="filtrarFluxoCaixa()" class="input-grande bg-white select-filtro-mes-caixa cursor-pointer" aria-label="Filtrar por mês">
+                        <option value="TODOS">Todos os Meses</option>
+                    </select>
+
+                    <button type="button" id="btn-limpar-filtro-caixa" onclick="limparFiltrosCaixa()" class="btn-limpar-filtro-caixa hidden">
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>Limpar</span>
+                    </button>
+
+                    <button type="button" id="btn-exportar-csv-caixa" onclick="exportarExtratoCaixaCSV()" class="btn-exportar-csv-caixa">
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span>Exportar CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="resumo-filtro-caixa" class="resumo-filtro-caixa hidden"></div>
 
             <!-- TABELA DE MOVIMENTAÇÕES -->
             <div class="overflow-x-auto rounded-2xl border border-[#8E2638]/15 bg-white">

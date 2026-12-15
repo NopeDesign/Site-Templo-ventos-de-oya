@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cargos & Postos da Gira | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +105,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO ENTRE TODAS AS PASTAS DO SISTEMA -->
-                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -170,10 +169,10 @@
                     </div>
                     <div>
                         <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Designação da Direção</span>
-                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Atribuir Cargo ou Escalar Função</h3>
+                        <h3 id="titulo-form-escala" class="text-lg sm:text-xl font-extrabold text-slate-900">Atribuir Cargo ou Escalar Função</h3>
                     </div>
                 </div>
-                <span class="text-xs font-bold text-slate-500 bg-[#F5F0E8] border border-[#8E2638]/15 px-3.5 py-1.5 rounded-full w-fit">
+                <span id="aviso-modo-escala" class="text-xs font-bold text-slate-500 bg-[#F5F0E8] border border-[#8E2638]/15 px-3.5 py-1.5 rounded-full w-fit">
                     <i class="fa-solid fa-bell text-[#8E2638] mr-1"></i> O médium é notificado automaticamente no painel
                 </span>
             </div>
@@ -223,10 +222,13 @@
                         <input type="text" id="escala-detalhe" placeholder="Ex: Cambonar Médium Maria | Ficar na entrada principal | Responsável pelas velas e firmezas" class="input-grande">
                     </div>
 
-                    <div class="md:col-span-3">
-                        <button type="submit" id="btn-salvar-escala" class="w-full btn-oya-acao font-extrabold py-3.5 px-5 rounded-xl transition h-[50px] flex items-center justify-center gap-2 shadow-md">
+                    <div class="md:col-span-3 flex items-center gap-2">
+                        <button type="submit" id="btn-salvar-escala" class="flex-grow btn-oya-acao font-extrabold py-3.5 px-4 rounded-xl transition h-[50px] flex items-center justify-center gap-2 shadow-md">
                             <i class="fa-solid fa-plus"></i>
-                            <span>Salvar Cargo / Posto</span>
+                            <span id="texto-btn-salvar-escala">Salvar Cargo / Posto</span>
+                        </button>
+                        <button type="button" id="btn-cancelar-edicao-escala" onclick="cancelarEdicaoPostoGira()" title="Cancelar edição" class="hidden bg-white hover:bg-[#F5F0E8] text-slate-700 border border-[#8E2638]/25 font-extrabold px-3.5 rounded-xl transition h-[50px] flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
 
@@ -236,12 +238,37 @@
 
         <!-- SECÇÃO 2: QUADRO DE CARGOS FIXOS DA CASA & ESCALAS POR GIRA -->
         <section class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-1">
                 <div>
                     <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Quadro Oficial</span>
                     <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Hierarquia Permanente &amp; Escalas das Próximas Giras</h3>
                 </div>
+
+                <div class="flex items-center gap-2 w-full md:w-auto md:min-w-[340px]">
+                    <div class="relative flex-grow">
+                        <i class="fa-solid fa-magnifying-glass text-xs text-[#8E2638]/65 pointer-events-none" style="position:absolute;left:0.9rem;top:50%;transform:translateY(-50%);"></i>
+                        <input
+                            type="text"
+                            id="filtro-quadro-oficial"
+                            oninput="filtrarQuadroOficial()"
+                            placeholder="Buscar filho ou função..."
+                            class="input-grande bg-white w-full"
+                            style="padding-left:2.35rem;padding-top:0.65rem;padding-bottom:0.65rem;font-size:0.85rem;"
+                            autocomplete="off"
+                        >
+                    </div>
+                    <button
+                        type="button"
+                        id="btn-limpar-filtro-quadro"
+                        onclick="limparFiltroQuadroOficial()"
+                        class="hidden bg-[#F5F0E8] hover:bg-[#8E2638] text-[#8E2638] hover:text-white border border-[#8E2638]/25 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition shrink-0"
+                    >
+                        Limpar
+                    </button>
+                </div>
             </div>
+
+            <div id="resumo-sem-escala-proxima-gira" class="hidden"></div>
 
             <div id="lista-escalas-gira-admin" class="space-y-6">
                 <div class="pro-card p-12 text-center text-slate-400">

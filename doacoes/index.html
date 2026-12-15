@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Central de Doações & Caridade | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +105,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO DO FILHO (EXIBIDA PARA MÉDIUNS) -->
-                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto custom-scroll pb-1">
                     <a href="../painel-filho/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-solid fa-house text-xs"></i>
                         <span>Meu Painel</span>
@@ -135,7 +134,7 @@
                 </nav>
 
                 <!-- BARRA DE NAVEGAÇÃO ADMINISTRATIVA (EXIBIDA PARA DIREÇÃO) -->
-                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -366,28 +365,44 @@
                     </span>
                 </div>
 
+                <div id="resumo-totais-doacoes-admin" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5"></div>
+
+                <div id="filtros-doacoes-admin" class="flex flex-wrap items-center gap-2 mb-5">
+                    <button type="button" id="filtro-doacoes-todas" onclick="filtrarDoacoesAdmin('todas')" class="text-xs font-extrabold px-3.5 py-1.5 rounded-xl bg-[#8E2638] text-white transition">
+                        Todas
+                    </button>
+                    <button type="button" id="filtro-doacoes-pendente" onclick="filtrarDoacoesAdmin('pendente')" class="text-xs font-extrabold px-3.5 py-1.5 rounded-xl bg-[#F5F0E8] text-slate-700 border border-[#8E2638]/20 hover:bg-[#8E2638]/10 transition">
+                        Pendentes
+                    </button>
+                    <button type="button" id="filtro-doacoes-confirmada" onclick="filtrarDoacoesAdmin('confirmada')" class="text-xs font-extrabold px-3.5 py-1.5 rounded-xl bg-[#F5F0E8] text-slate-700 border border-[#8E2638]/20 hover:bg-[#8E2638]/10 transition">
+                        Confirmadas
+                    </button>
+                </div>
+
                 <div id="lista-doacoes-admin" class="space-y-3">
                     <div class="text-center py-8 text-slate-400"><div class="loader"></div></div>
                 </div>
             </div>
 
-            <!-- FORMULÁRIO PARA CRIAR NOVA CAMPANHA / META DE ARRECADAÇÃO -->
-            <div class="pro-card p-6 sm:p-8 relative overflow-hidden">
+            <!-- FORMULÁRIO PARA CRIAR OU EDITAR CAMPANHA / META DE ARRECADAÇÃO -->
+            <div id="box-form-campanha-admin" class="pro-card p-6 sm:p-8 relative overflow-hidden">
                 <div class="barra-topo-card bg-[#A9D8E8]"></div>
 
-                <div class="flex items-center gap-3.5 mb-6 border-b border-[#8E2638]/10 pb-5">
-                    <div class="icone-editorial-azul">
-                        <i class="fa-solid fa-bullseye text-base"></i>
-                    </div>
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#2b677a] block">Nova Mobilização</span>
-                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Criar Nova Campanha / Meta de Arrecadação</h3>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 border-b border-[#8E2638]/10 pb-5">
+                    <div class="flex items-center gap-3.5">
+                        <div class="icone-editorial-azul">
+                            <i class="fa-solid fa-bullseye text-base"></i>
+                        </div>
+                        <div>
+                            <span id="subtitulo-form-campanha" class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#2b677a] block">Nova Mobilização</span>
+                            <h3 id="titulo-form-campanha" class="text-lg sm:text-xl font-extrabold text-slate-900">Criar Nova Campanha / Meta de Arrecadação</h3>
+                        </div>
                     </div>
                 </div>
 
-                <form onsubmit="criarCampanhaDoacaoAdmin(event)" class="space-y-5">
+                <form id="form-campanha-admin" onsubmit="criarCampanhaDoacaoAdmin(event)" class="space-y-5">
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                        <div class="md:col-span-6">
+                        <div class="md:col-span-5">
                             <label for="campanha-titulo" class="label-grande">Título da Campanha / Ação:</label>
                             <input type="text" id="campanha-titulo" required placeholder="Ex: Cestas Básicas de Natal / Reforma do Telhado" class="input-grande">
                         </div>
@@ -398,21 +413,31 @@
                                 <option value="itens">📦 Qtd. de Itens / Cestas</option>
                             </select>
                         </div>
-                        <div class="md:col-span-3">
-                            <label for="campanha-meta" class="label-grande">Meta Total (R$ ou Qtd):</label>
+                        <div class="md:col-span-2">
+                            <label for="campanha-meta" class="label-grande">Meta Total:</label>
                             <input type="number" id="campanha-meta" step="0.01" min="1" required placeholder="Ex: 500 ou 20" class="input-grande">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="campanha-ativa" class="label-grande">Status:</label>
+                            <select id="campanha-ativa" class="input-grande cursor-pointer">
+                                <option value="true">Ativa</option>
+                                <option value="false">Inativa</option>
+                            </select>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                        <div class="md:col-span-9">
+                        <div class="md:col-span-8">
                             <label for="campanha-desc" class="label-grande">Explicação / Propósito da Campanha:</label>
                             <input type="text" id="campanha-desc" placeholder="Ex: Arrecadação para montagem de 20 cestas básicas para famílias assistidas pelo templo." class="input-grande">
                         </div>
-                        <div class="md:col-span-3">
-                            <button type="submit" id="btn-criar-campanha" class="w-full btn-oya-acao font-extrabold py-3.5 px-4 rounded-xl transition h-[50px] shadow-md flex items-center justify-center gap-2">
+                        <div class="md:col-span-4 flex items-center gap-2">
+                            <button type="submit" id="btn-criar-campanha" class="flex-grow btn-oya-acao font-extrabold py-3.5 px-4 rounded-xl transition h-[50px] shadow-md flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-plus"></i>
-                                <span>Publicar Campanha</span>
+                                <span id="texto-btn-campanha">Publicar Campanha</span>
+                            </button>
+                            <button type="button" id="btn-cancelar-edicao-campanha" onclick="cancelarEdicaoCampanhaAdmin()" title="Cancelar edição" class="hidden bg-white hover:bg-[#F5F0E8] text-slate-700 border border-[#8E2638]/25 font-extrabold px-3.5 rounded-xl transition h-[50px] flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
                     </div>

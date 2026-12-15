@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Giras, Presenças & Avisos | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +105,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO ENTRE TODAS AS PASTAS DO SISTEMA -->
-                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto md:flex-wrap md:overflow-visible md:pb-0 custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-ativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -162,7 +161,7 @@
         <!-- GRID PRINCIPAL: AGENDAR GIRA (ESQUERDA) + PUBLICAR AVISO (DIREITA) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
-            <!-- COLUNA ESQUERDA (7 COLUNAS): FORMULÁRIO DE AGENDAMENTO DE GIRA -->
+            <!-- COLUNA ESQUERDA (7 COLUNAS): FORMULÁRIO DE AGENDAMENTO / EDIÇÃO DE GIRA -->
             <section id="form-gira" class="lg:col-span-7 pro-card p-6 sm:p-8 relative overflow-hidden">
                 <div class="barra-topo-card bg-[#8E2638]"></div>
                 
@@ -172,11 +171,13 @@
                     </div>
                     <div>
                         <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Calendário Oficial</span>
-                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Agendar Nova Gira</h3>
+                        <h3 id="titulo-form-gira" class="text-lg sm:text-xl font-extrabold text-slate-900">Agendar Nova Gira</h3>
                     </div>
                 </div>
 
-                <form onsubmit="salvarGira(event)" class="space-y-5">
+                <form id="form-agendar-gira" onsubmit="salvarGira(event)" class="space-y-5">
+                    <input type="hidden" id="gira-edit-id" value="">
+
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
                         <div class="sm:col-span-5">
                             <label for="gira-data" class="label-grande">Data da Gira:</label>
@@ -207,7 +208,7 @@
                         </div>
                         <div>
                             <label for="gira-fechamento" class="label-grande">Horário de Fechamento:</label>
-                            <input type="time" id="gira-fechamento" value="22:00" class="input-grande">
+                            <input type="time" id="gira-fechamento" value="22:00" required class="input-grande">
                         </div>
                     </div>
 
@@ -222,16 +223,19 @@
                         </div>
                     </div>
 
-                    <div class="pt-2">
-                        <button type="submit" id="btn-salvar-gira" class="w-full btn-oya-acao font-extrabold py-4 px-6 rounded-xl transition flex items-center justify-center gap-2 shadow-md">
+                    <div class="pt-2 flex items-center gap-3">
+                        <button type="submit" id="btn-salvar-gira" class="w-full flex-grow btn-oya-acao font-extrabold py-4 px-6 rounded-xl transition flex items-center justify-center gap-2 shadow-md">
                             <i class="fa-regular fa-calendar-check"></i>
-                            <span>Publicar Agendamento no Calendário</span>
+                            <span id="label-btn-salvar-gira">Publicar Agendamento no Calendário</span>
+                        </button>
+                        <button type="button" id="btn-cancelar-edicao-gira" onclick="cancelarEdicaoGira()" class="hidden bg-[#F5F0E8] hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 font-extrabold py-4 px-4 rounded-xl text-xs uppercase tracking-wider shrink-0">
+                            Cancelar
                         </button>
                     </div>
                 </form>
             </section>
 
-            <!-- COLUNA DIREITA (5 COLUNAS): CRIAR AVISO OFICIAL & MURAL ATIVO -->
+            <!-- COLUNA DIREITA (5 COLUNAS): CRIAR / EDITAR AVISO OFICIAL & MURAL ATIVO -->
             <section id="form-aviso" class="lg:col-span-5 pro-card p-6 sm:p-8 relative overflow-hidden space-y-6">
                 <div class="barra-topo-card bg-[#A9D8E8]"></div>
 
@@ -241,11 +245,13 @@
                     </div>
                     <div>
                         <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#2b677a] block">Mural da Corrente</span>
-                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Publicar Comunicado</h3>
+                        <h3 id="titulo-form-aviso" class="text-lg sm:text-xl font-extrabold text-slate-900">Publicar Comunicado</h3>
                     </div>
                 </div>
 
-                <form onsubmit="salvarAviso(event)" class="space-y-4">
+                <form id="form-criar-aviso" onsubmit="salvarAviso(event)" class="space-y-4">
+                    <input type="hidden" id="aviso-edit-id" value="">
+
                     <div class="grid grid-cols-2 gap-3.5">
                         <div>
                             <label for="aviso-validade" class="label-grande">Exibir Até:</label>
@@ -272,13 +278,18 @@
                         <textarea id="aviso-mensagem" rows="3" required placeholder="Digite a orientação completa da direção..." class="input-grande resize-none"></textarea>
                     </div>
 
-                    <button type="submit" id="btn-salvar-aviso" class="w-full bg-slate-900 hover:bg-[#8E2638] text-white font-extrabold py-3.5 px-5 rounded-xl transition flex items-center justify-center gap-2 shadow-sm text-xs uppercase tracking-wider">
-                        <i class="fa-solid fa-paper-plane"></i>
-                        <span>Distribuir Comunicado</span>
-                    </button>
+                    <div class="flex items-center gap-2.5">
+                        <button type="submit" id="btn-salvar-aviso" class="w-full flex-grow bg-slate-900 hover:bg-[#8E2638] text-white font-extrabold py-3.5 px-5 rounded-xl transition flex items-center justify-center gap-2 shadow-sm text-xs uppercase tracking-wider">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span id="label-btn-salvar-aviso">Distribuir Comunicado</span>
+                        </button>
+                        <button type="button" id="btn-cancelar-edicao-aviso" onclick="cancelarEdicaoAviso()" class="hidden bg-[#F5F0E8] hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 font-extrabold py-3.5 px-4 rounded-xl text-xs uppercase tracking-wider shrink-0">
+                            Cancelar
+                        </button>
+                    </div>
                 </form>
 
-                <!-- Lista rápida de avisos ativos para exclusão se necessário -->
+                <!-- Lista rápida de avisos ativos para edição e exclusão -->
                 <div class="pt-4 border-t border-[#8E2638]/10">
                     <h4 class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-3">Comunicados Ativos no Mural:</h4>
                     <div id="admin-lista-avisos" class="space-y-2 max-h-[190px] overflow-y-auto custom-scroll pr-1">
@@ -307,6 +318,34 @@
                     <i class="fa-regular fa-hand-pointer text-[#8E2638] mr-1"></i> Clique em "Ver Lista de Presença" para abrir os nomes
                 </span>
             </div>
+
+            <!-- BARRA DE PESQUISA E FILTRO RÁPIDO DE GIRAS -->
+            <div class="barra-filtros-giras">
+                <div class="campo-busca-gira">
+                    <i class="fa-solid fa-magnifying-glass icone-busca-gira" aria-hidden="true"></i>
+                    <input
+                        type="text"
+                        id="filtro-giras-busca"
+                        class="input-grande input-busca-gira"
+                        placeholder="Filtrar por linha, vestimenta, preceito, data ou mês..."
+                        oninput="filtrarGirasAdmin()"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="acoes-filtro-gira">
+                    <select id="filtro-giras-mes" onchange="filtrarGirasAdmin()" class="input-grande select-filtro-mes cursor-pointer" aria-label="Filtrar por mês">
+                        <option value="TODOS">Todos os Meses</option>
+                    </select>
+
+                    <button type="button" id="btn-limpar-filtro-giras" onclick="limparFiltrosGirasAdmin()" class="btn-limpar-filtro hidden">
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>Limpar</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="resumo-filtro-giras" class="resumo-filtro-giras hidden"></div>
 
             <div id="container-giras-admin">
                 <div class="text-center py-12 text-slate-400">
