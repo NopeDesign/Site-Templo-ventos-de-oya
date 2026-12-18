@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-PT" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Giras, Presenças & Avisos | Templo de Umbanda Ventos de Oyá</title>
+    <title>Giras, Presenças &amp; Avisos | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
     <link rel="manifest" href="../manifest.json">
-    <meta name="theme-color" content="#8E2638">
+    <meta name="theme-color" content="#641629">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,299 +15,439 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
+    <!-- APLICAÇÃO IMEDIATA DO TEMA SALVO (EVITA FLASH) -->
+    <script>
+        (function () {
+            try {
+                var salvo = localStorage.getItem('oya_admin_theme');
+                var tema = salvo === 'dark' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', tema);
+                var metaTheme = document.querySelector('meta[name="theme-color"]');
+                if (metaTheme) metaTheme.setAttribute('content', tema === 'dark' ? '#171419' : '#641629');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    <!-- TIPOGRAFIA ÚNICA (INTER) + ÍCONES LINEARES (FONT AWESOME) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="min-h-screen flex flex-col relative overflow-x-hidden">
+<body class="oya-body min-h-screen flex flex-col relative overflow-x-hidden">
 
-    <!-- TEXTURA DE LINHO ARTESANAL SOBRE O FUNDO #F5F0E8 -->
-    <div class="textura-linho pointer-events-none" aria-hidden="true"></div>
-
-    <!-- ATMOSFERA SUTIL DE FUNDO (TRAÇOS DE VENTO DE OYÁ E ÁGUAS DE IEMANJÁ) -->
-    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
-        <svg class="w-full h-72 opacity-60" viewBox="0 0 1440 320" fill="none" preserveAspectRatio="none">
-            <path d="M-100,110 C340,20 720,210 1180,80 C1340,35 1460,90 1600,70" stroke="#8E2638" stroke-width="1.2" stroke-opacity="0.10"/>
-            <path d="M-100,170 C280,260 760,40 1200,160 C1380,210 1480,140 1600,160" stroke="#A9D8E8" stroke-width="2" stroke-opacity="0.40"/>
-        </svg>
+    <!-- FUNDO VIVO DOS ORIXÁS (DESKTOP & MOBILE) -->
+    <div class="oya-bg-ambient" aria-hidden="true">
+        <div class="oya-bg-layer oya-bg-wind"></div>
+        <div class="oya-bg-layer oya-bg-leaves"></div>
+        <div class="oya-bg-layer oya-bg-waves"></div>
     </div>
 
     <!-- CONTENTOR DE NOTIFICAÇÕES (TOASTS) -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
 
-    <!-- HEADER EDITORIAL ADMINISTRATIVO -->
-    <header class="w-full sticky top-0 z-40 border-b border-[#8E2638]/12 bg-[#F5F0E8]/85 backdrop-blur-md no-print">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-20">
-                
-                <!-- Identidade da Casa -->
-                <div class="flex items-center gap-3.5">
-                    <div class="p-0.5 rounded-full bg-gradient-to-tr from-[#8E2638] to-[#A9D8E8] shadow-sm">
-                        <img src="../shared/logo.png" alt="Templo de Umbanda Ventos de Oyá" class="w-11 h-11 object-contain rounded-full bg-white p-0.5">
-                    </div>
-                    <div>
-                        <span class="text-[10px] font-extrabold tracking-[0.2em] uppercase text-[#8E2638] block leading-none">Direção Espiritual</span>
-                        <h1 class="text-lg font-extrabold text-slate-900 tracking-tight leading-tight mt-1">Ventos de Oyá</h1>
-                    </div>
+    <!-- CABEÇALHO INSTITUCIONAL -->
+    <header class="header-institucional sticky top-0 z-40 no-print">
+        <div class="oya-container header-institucional-inner">
+            
+            <!-- Identidade da Casa (Esquerda) -->
+            <div class="header-marca">
+                <div class="header-logo-anel">
+                    <img src="../shared/logo.png" alt="Templo de Umbanda Ventos de Oyá" class="header-logo-img">
                 </div>
-
-                <!-- Ações Globais da Direção -->
-                <div class="flex items-center gap-2.5">
-                    <button onclick="gerarResumoSemanalWhatsApp()" id="btn-resumo-whatsapp" type="button" class="bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
-                        <i class="fa-brands fa-whatsapp text-emerald-600 text-sm" aria-hidden="true"></i>
-                        <span class="hidden sm:inline">Resumo WhatsApp</span>
-                    </button>
-
-                    <a href="../historico-presencas/index.html" class="bg-white hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
-                        <i class="fa-solid fa-clock-rotate-left text-[#8E2638]" aria-hidden="true"></i>
-                        <span class="hidden sm:inline">Histórico</span>
-                    </a>
-
-                    <a href="../painel-filho/index.html" class="bg-white hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
-                        <i class="fa-regular fa-eye text-[#8E2638]"></i>
-                        <span class="hidden sm:inline">Visão do Filho</span>
-                    </a>
-
-                    <button onclick="realizarLogout()" id="btn-logout-header" type="button" class="btn-editorial-outline flex items-center gap-2">
-                        <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-                        <span class="hidden sm:inline">Encerrar Sessão</span>
-                    </button>
+                <span class="header-divisor" aria-hidden="true"></span>
+                <div class="header-titulos">
+                    <span class="header-eyebrow">Direção Espiritual</span>
+                    <h1 class="header-titulo">Ventos de Oyá</h1>
                 </div>
-
             </div>
+
+            <!-- Ações Globais da Direção (Desktop) -->
+            <div class="header-acoes hide-mobile-acoes">
+                <button onclick="gerarResumoSemanalWhatsApp()" id="btn-resumo-whatsapp" type="button" class="oya-btn oya-btn-secondary oya-btn-sm">
+                    <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+                    <span>Resumo WhatsApp</span>
+                </button>
+
+                <a href="../historico-presencas/index.html" class="oya-btn oya-btn-secondary oya-btn-sm">
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    <span>Histórico</span>
+                </a>
+
+                <a href="../painel-filho/index.html" class="oya-btn oya-btn-secondary oya-btn-sm">
+                    <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                    <span>Visão do Filho</span>
+                </a>
+
+                <button onclick="alternarTemaAdmin()" id="btn-tema-header" type="button" class="oya-btn oya-btn-secondary oya-btn-sm oya-btn-tema" aria-label="Alternar entre modo claro e modo escuro" aria-pressed="false" title="Alternar tema">
+                    <i id="icone-tema-header" class="fa-regular fa-moon" aria-hidden="true"></i>
+                    <span id="label-tema-header">Modo Escuro</span>
+                </button>
+
+                <button onclick="realizarLogout()" id="btn-logout-header" type="button" class="oya-btn oya-btn-secondary oya-btn-sm oya-btn-logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                    <span>Encerrar Sessão</span>
+                </button>
+            </div>
+
+            <!-- Controles Compactos + Menu Hambúrguer (Mobile) -->
+            <div class="header-mobile-controls">
+                <button onclick="alternarTemaAdmin()" id="btn-tema-mobile" type="button" class="oya-btn oya-btn-secondary oya-btn-sm oya-btn-icon oya-btn-tema" aria-label="Alternar tema" aria-pressed="false" title="Alternar tema">
+                    <i id="icone-tema-mobile" class="fa-regular fa-moon" aria-hidden="true"></i>
+                </button>
+
+                <button onclick="abrirDrawerAdmin()" id="btn-menu-hamburguer" type="button" class="oya-btn oya-btn-primary oya-btn-sm oya-btn-icon oya-burger-btn" aria-label="Abrir menu de navegação" aria-controls="drawer-admin-mobile" aria-expanded="false">
+                    <span class="oya-burger-lines" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </button>
+            </div>
+
         </div>
     </header>
 
-    <!-- CONTEÚDO PRINCIPAL DO MÓDULO -->
-    <main id="admin-dashboard-view" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8 relative z-10 no-print">
-        
-        <!-- HERO BANNER DA DIREÇÃO & MENU MODULAR ENTRE PASTAS -->
-        <section class="painel-hero-oya rounded-[2rem] text-[#F5F0E8] p-6 sm:p-10 shadow-xl relative overflow-hidden border border-[#8E2638]/30">
-            
-            <div class="reflexo-hero-iemanja pointer-events-none" aria-hidden="true"></div>
-            <svg class="ornamento-hero-oya pointer-events-none" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-                <circle cx="200" cy="200" r="170" stroke="#A9D8E8" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="6 6"/>
-                <circle cx="200" cy="200" r="125" stroke="#F5F0E8" stroke-opacity="0.08" stroke-width="1"/>
-            </svg>
-
-            <div class="relative z-10 flex flex-col gap-8">
-                
-                <!-- Título do Módulo -->
-                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                    <div>
-                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.15em] bg-white/10 text-[#A9D8E8] backdrop-blur-sm border border-[#A9D8E8]/25 mb-3">
-                            <i class="fa-solid fa-sliders text-[10px]"></i> Gestão Litúrgica &amp; Comunicação
-                        </span>
-                        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-                            Giras, Presenças &amp; Avisos
-                        </h2>
-                        <p class="text-[#F5F0E8]/80 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed">
-                            Publique o calendário de trabalhos da casa, distribua comunicados oficiais no mural e acompanhe em tempo real quem confirmou presença ou justificou ausência na corrente.
-                        </p>
-                    </div>
-
-                    <div class="hidden lg:block text-right border-l border-white/15 pl-6 shrink-0">
-                        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A9D8E8] block">Painel Administrativo</span>
-                        <p class="text-xs font-semibold text-white/90 mt-0.5">Caboclo Pena Branca &amp; Mãe Benedita</p>
-                    </div>
+    <!-- GAVETA DE NAVEGAÇÃO PROFISSIONAL (MOBILE DRAWER) -->
+    <div id="drawer-backdrop" class="oya-drawer-backdrop hidden no-print" onclick="fecharDrawerAdmin()" aria-hidden="true"></div>
+    <aside id="drawer-admin-mobile" class="oya-drawer no-print" role="dialog" aria-modal="true" aria-label="Menu administrativo mobile" aria-hidden="true">
+        <div class="oya-drawer-head">
+            <div class="header-marca">
+                <div class="header-logo-anel">
+                    <img src="../shared/logo.png" alt="Templo de Umbanda Ventos de Oyá" class="header-logo-img">
                 </div>
+                <div class="header-titulos">
+                    <span class="header-eyebrow">Direção Espiritual</span>
+                    <strong class="header-titulo">Ventos de Oyá</strong>
+                </div>
+            </div>
+            <button onclick="fecharDrawerAdmin()" type="button" class="oya-btn oya-btn-secondary oya-btn-sm oya-btn-icon" aria-label="Fechar menu">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
 
-                <!-- BARRA DE NAVEGAÇÃO ENTRE TODAS AS PASTAS DO SISTEMA -->
-                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto md:flex-wrap md:overflow-visible md:pb-0 custom-scroll pb-1">
-                    <a href="../agendar-gira/index.html" class="nav-pilula-ativa shrink-0">
-                        <i class="fa-regular fa-calendar-plus text-xs"></i>
+        <div class="oya-drawer-body custom-scroll">
+            <div class="oya-drawer-section">
+                <span class="oya-drawer-label">Módulos do Sistema</span>
+                <nav class="oya-drawer-nav" aria-label="Módulos administrativos">
+                    <a href="../agendar-gira/index.html" class="oya-drawer-link is-active" aria-current="page">
+                        <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
                         <span>Giras &amp; Avisos</span>
                     </a>
-                    <a href="../historico-presencas/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                    <a href="../historico-presencas/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-clock" aria-hidden="true"></i>
                         <span>Histórico Presenças</span>
                     </a>
-                    <a href="../ponto-irradiacao/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-hands-praying text-xs"></i>
+                    <a href="../ponto-irradiacao/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-sun" aria-hidden="true"></i>
                         <span>Irradiação</span>
-                        <span id="badge-oracao-admin" class="hidden bg-[#A9D8E8] text-[#8E2638] text-[10px] font-black px-1.5 py-0.5 rounded-full ml-0.5">0</span>
+                        <span id="badge-oracao-drawer" class="hidden badge-pill-nav">0</span>
                     </a>
-                    <a href="../cargos-postos/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-clipboard-user text-xs"></i>
+                    <a href="../cargos-postos/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-id-badge" aria-hidden="true"></i>
                         <span>Cargos &amp; Postos</span>
                     </a>
-                    <a href="../festas-listas/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-gifts text-xs"></i>
+                    <a href="../festas-listas/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
                         <span>Festas &amp; Listas</span>
                     </a>
-                    <a href="../doacoes/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-hand-holding-heart text-xs"></i>
+                    <a href="../doacoes/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-heart" aria-hidden="true"></i>
                         <span>Doações</span>
-                        <span id="badge-doacoes-admin" class="hidden bg-[#A9D8E8] text-[#8E2638] text-[10px] font-black px-1.5 py-0.5 rounded-full ml-0.5">0</span>
+                        <span id="badge-doacoes-drawer" class="hidden badge-pill-nav">0</span>
                     </a>
-                    <a href="../ervas-banhos/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-leaf text-xs"></i>
+                    <a href="../ervas-banhos/index.html" class="oya-drawer-link">
+                        <i class="fa-solid fa-leaf" aria-hidden="true"></i>
                         <span>Ervas &amp; Banhos</span>
                     </a>
-                    <a href="../fichas-cadastrais/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-id-card-clip text-xs"></i>
+                    <a href="../fichas-cadastrais/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-address-card" aria-hidden="true"></i>
                         <span>Fichas Cadastrais</span>
                     </a>
-                    <a href="../pontos-doutrina/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-book-open text-xs"></i>
+                    <a href="../pontos-doutrina/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
                         <span>Pontos &amp; Doutrina</span>
                     </a>
-                    <a href="../escala-faxina/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-broom text-xs"></i>
+                    <a href="../escala-faxina/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-square-check" aria-hidden="true"></i>
                         <span>Escala de Faxina</span>
                     </a>
-                    <a href="../filhos-mensalidades/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-users text-xs"></i>
+                    <a href="../filhos-mensalidades/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-user-group" aria-hidden="true"></i>
                         <span>Filhos &amp; Mensalidades</span>
-                        <span id="badge-comprovantes-menu" class="hidden bg-[#A9D8E8] text-[#8E2638] text-[10px] font-black px-1.5 py-0.5 rounded-full ml-0.5">0</span>
+                        <span id="badge-comprovantes-drawer" class="hidden badge-pill-nav">0</span>
                     </a>
-                    <a href="../caixa-financeiro/index.html" class="nav-pilula-inativa shrink-0">
-                        <i class="fa-solid fa-wallet text-xs"></i>
+                    <a href="../caixa-financeiro/index.html" class="oya-drawer-link">
+                        <i class="fa-regular fa-credit-card" aria-hidden="true"></i>
                         <span>Caixa &amp; Dados</span>
                     </a>
                 </nav>
+            </div>
 
+            <div class="oya-drawer-section">
+                <span class="oya-drawer-label">Ações da Direção</span>
+                <div class="oya-drawer-actions">
+                    <button onclick="fecharDrawerAdmin(); gerarResumoSemanalWhatsApp();" type="button" class="oya-btn oya-btn-secondary oya-btn-sm">
+                        <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+                        <span>Resumo WhatsApp</span>
+                    </button>
+                    <a href="../painel-filho/index.html" class="oya-btn oya-btn-secondary oya-btn-sm">
+                        <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                        <span>Visão do Filho</span>
+                    </a>
+                    <button onclick="fecharDrawerAdmin(); alternarTemaAdmin();" type="button" class="oya-btn oya-btn-secondary oya-btn-sm oya-btn-tema">
+                        <i class="fa-regular fa-circle-half-stroke" aria-hidden="true"></i>
+                        <span>Alternar Tema Claro / Escuro</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="oya-drawer-foot">
+            <button onclick="fecharDrawerAdmin(); realizarLogout();" type="button" class="oya-btn oya-btn-secondary oya-btn-sm oya-btn-logout oya-btn-full">
+                <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                <span>Encerrar Sessão</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main id="admin-dashboard-view" class="oya-container oya-main relative z-10 no-print">
+        
+        <!-- BLOCO INSTITUCIONAL: BANNER VINHO + NAVEGAÇÃO ACOPLADA -->
+        <section class="oya-banner-shell oya-enter oya-enter-1" aria-label="Cabeçalho do módulo e navegação">
+            <div class="oya-hero">
+                <div class="oya-hero-main">
+                    <span class="oya-hero-eyebrow">Gestão Litúrgica &amp; Comunicação</span>
+                    <h2 class="oya-hero-title">Giras, Presenças &amp; Avisos</h2>
+                    <p class="oya-hero-desc">Painel administrativo do templo — calendário oficial, comunicados da corrente e confirmação de presença.</p>
+                </div>
+                <div class="oya-hero-side">
+                    <span class="oya-hero-role">
+                        <i class="fa-regular fa-user" aria-hidden="true"></i>
+                        <span>Direção do Templo</span>
+                    </span>
+                    <span class="oya-hero-names">Caboclo Pena Branca &amp; Mãe Benedita</span>
+                </div>
+            </div>
+
+            <div class="oya-subnav-fade">
+                <nav aria-label="Menu Administrativo" class="oya-subnav custom-scroll">
+                    <a href="../agendar-gira/index.html" class="oya-nav-item is-active shrink-0" aria-current="page">
+                        <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
+                        <span>Giras &amp; Avisos</span>
+                    </a>
+                    <a href="../historico-presencas/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                        <span>Histórico</span>
+                    </a>
+                    <a href="../ponto-irradiacao/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-sun" aria-hidden="true"></i>
+                        <span>Irradiação</span>
+                        <span id="badge-oracao-admin" class="hidden badge-pill-nav">0</span>
+                    </a>
+                    <a href="../cargos-postos/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-id-badge" aria-hidden="true"></i>
+                        <span>Cargos &amp; Postos</span>
+                    </a>
+                    <a href="../festas-listas/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+                        <span>Festas &amp; Listas</span>
+                    </a>
+                    <a href="../doacoes/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+                        <span>Doações</span>
+                        <span id="badge-doacoes-admin" class="hidden badge-pill-nav">0</span>
+                    </a>
+                    <a href="../ervas-banhos/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-solid fa-leaf" aria-hidden="true"></i>
+                        <span>Ervas &amp; Banhos</span>
+                    </a>
+                    <a href="../fichas-cadastrais/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-address-card" aria-hidden="true"></i>
+                        <span>Fichas Cadastrais</span>
+                    </a>
+                    <a href="../pontos-doutrina/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+                        <span>Pontos &amp; Doutrina</span>
+                    </a>
+                    <a href="../escala-faxina/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-square-check" aria-hidden="true"></i>
+                        <span>Escala de Faxina</span>
+                    </a>
+                    <a href="../filhos-mensalidades/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-user-group" aria-hidden="true"></i>
+                        <span>Filhos &amp; Mensalidades</span>
+                        <span id="badge-comprovantes-menu" class="hidden badge-pill-nav">0</span>
+                    </a>
+                    <a href="../caixa-financeiro/index.html" class="oya-nav-item shrink-0">
+                        <i class="fa-regular fa-credit-card" aria-hidden="true"></i>
+                        <span>Caixa &amp; Dados</span>
+                    </a>
+                </nav>
             </div>
         </section>
 
-        <!-- GRID PRINCIPAL: AGENDAR GIRA (ESQUERDA) + PUBLICAR AVISO (DIREITA) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- GRID PRINCIPAL: 60% AGENDAR GIRA / 40% MURAL + 100% PRÓXIMAS GIRAS -->
+        <div class="oya-cards-grid oya-enter oya-enter-2">
             
-            <!-- COLUNA ESQUERDA (7 COLUNAS): FORMULÁRIO DE AGENDAMENTO / EDIÇÃO DE GIRA -->
-            <section id="form-gira" class="lg:col-span-7 pro-card p-6 sm:p-8 relative overflow-hidden">
-                <div class="barra-topo-card bg-[#8E2638]"></div>
-                
-                <div class="flex items-center gap-3.5 mb-6 border-b border-[#8E2638]/10 pb-5">
-                    <div class="icone-editorial-grena">
-                        <i class="fa-regular fa-calendar-plus text-base"></i>
+            <!-- CARD ESQUERDA: CALENDÁRIO OFICIAL / AGENDAR NOVA GIRA -->
+            <section id="form-gira" class="oya-card oya-card--calendario">
+                <div class="oya-card-head">
+                    <div class="oya-card-head-left">
+                        <span class="oya-card-icon-box" aria-hidden="true">
+                            <i class="fa-regular fa-calendar-plus"></i>
+                        </span>
+                        <div>
+                            <h3 id="titulo-form-gira" class="oya-card-title">Calendário Oficial</h3>
+                            <p class="oya-card-subtitle">Agendamento de giras, fardas e preceitos</p>
+                        </div>
                     </div>
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Calendário Oficial</span>
-                        <h3 id="titulo-form-gira" class="text-lg sm:text-xl font-extrabold text-slate-900">Agendar Nova Gira</h3>
-                    </div>
+                    <span class="oya-card-tag">Liturgia</span>
                 </div>
 
-                <form id="form-agendar-gira" onsubmit="salvarGira(event)" class="space-y-5">
-                    <input type="hidden" id="gira-edit-id" value="">
+                <div class="oya-card-body">
+                    <form id="form-agendar-gira" onsubmit="salvarGira(event)" class="oya-form">
+                        <input type="hidden" id="gira-edit-id" value="">
 
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                        <div class="sm:col-span-5">
-                            <label for="gira-data" class="label-grande">Data da Gira:</label>
-                            <input type="date" id="gira-data" required class="input-grande">
+                        <div class="oya-form-row oya-row-5-7">
+                            <div class="oya-field">
+                                <label for="gira-data" class="oya-label">Data da Gira</label>
+                                <input type="date" id="gira-data" required class="oya-input">
+                            </div>
+                            <div class="oya-field">
+                                <label for="gira-template" class="oya-label">Linha de Trabalho / Entidade</label>
+                                <input list="lista-entidades" id="gira-template" class="oya-input cursor-pointer" placeholder="Selecione ou digite a linha..." oninput="atualizarResumoGira()" required>
+                                <datalist id="lista-entidades">
+                                    <option value="Pretos Velhos">
+                                    <option value="Caboclos">
+                                    <option value="Boiadeiros">
+                                    <option value="Baianos">
+                                    <option value="Malandros">
+                                    <option value="Exu e Pombagira">
+                                    <option value="Exu Mirim">
+                                    <option value="Marinheiros">
+                                    <option value="Erês">
+                                    <option value="Desenvolvimento">
+                                </datalist>
+                            </div>
                         </div>
-                        <div class="sm:col-span-7">
-                            <label for="gira-template" class="label-grande">Linha de Trabalho / Entidade:</label>
-                            <input list="lista-entidades" id="gira-template" class="input-grande cursor-pointer" placeholder="Selecione ou digite a linha..." oninput="atualizarResumoGira()" required>
-                            <datalist id="lista-entidades">
-                                <option value="Pretos Velhos">
-                                <option value="Caboclos">
-                                <option value="Boiadeiros">
-                                <option value="Baianos">
-                                <option value="Malandros">
-                                <option value="Exu e Pombagira">
-                                <option value="Exu Mirim">
-                                <option value="Marinheiros">
-                                <option value="Erês">
-                                <option value="Desenvolvimento">
-                            </datalist>
+
+                        <div class="oya-form-row oya-row-6-6">
+                            <div class="oya-field">
+                                <label for="gira-abertura" class="oya-label">Horário de Início</label>
+                                <input type="time" id="gira-abertura" value="19:00" required class="oya-input">
+                            </div>
+                            <div class="oya-field">
+                                <label for="gira-fechamento" class="oya-label">Horário de Fechamento</label>
+                                <input type="time" id="gira-fechamento" value="22:00" required class="oya-input">
+                            </div>
+                        </div>
+
+                        <div class="oya-form-row oya-row-5-7">
+                            <div class="oya-field">
+                                <label for="gira-roupa" class="oya-label">Farda / Roupa</label>
+                                <input type="text" id="gira-roupa" placeholder="Ex: Branca" value="Branca" class="oya-input">
+                            </div>
+                            <div class="oya-field">
+                                <label for="gira-banho" class="oya-label">Banho de Ervas &amp; Preceito</label>
+                                <input type="text" id="gira-banho" placeholder="Ex: Arruda, Guiné e preceito de 24h..." class="oya-input">
+                            </div>
+                        </div>
+
+                        <div class="oya-form-actions">
+                            <button type="submit" id="btn-salvar-gira" class="oya-btn oya-btn-primary oya-btn-full">
+                                <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+                                <span id="label-btn-salvar-gira">Publicar Agendamento no Calendário</span>
+                            </button>
+                            <button type="button" id="btn-cancelar-edicao-gira" onclick="cancelarEdicaoGira()" class="hidden oya-btn oya-btn-secondary">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- PRÉVIA / RESUMO DA PRÓXIMA GIRA -->
+                    <div id="resumo-proxima-gira" class="oya-next-preview">
+                        <div class="oya-next-preview-head">
+                            <span class="oya-mini-heading" style="margin:0;">Próxima Gira Agendada</span>
+                            <a href="../historico-presencas/index.html" class="oya-next-link">
+                                Ver histórico <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div id="resumo-proxima-gira-corpo" class="oya-next-preview-body">
+                            <span class="text-xs text-slate-500">A sincronizar calendário...</span>
                         </div>
                     </div>
-
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label for="gira-abertura" class="label-grande">Horário de Início:</label>
-                            <input type="time" id="gira-abertura" value="19:00" required class="input-grande">
-                        </div>
-                        <div>
-                            <label for="gira-fechamento" class="label-grande">Horário de Fechamento:</label>
-                            <input type="time" id="gira-fechamento" value="22:00" required class="input-grande">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                        <div class="sm:col-span-5">
-                            <label for="gira-roupa" class="label-grande">Farda / Roupa:</label>
-                            <input type="text" id="gira-roupa" placeholder="Ex: Branca" value="Branca" class="input-grande">
-                        </div>
-                        <div class="sm:col-span-7">
-                            <label for="gira-banho" class="label-grande">Banho de Ervas &amp; Preceito:</label>
-                            <input type="text" id="gira-banho" placeholder="Ex: Arruda, Guiné e preceito de 24h..." class="input-grande">
-                        </div>
-                    </div>
-
-                    <div class="pt-2 flex items-center gap-3">
-                        <button type="submit" id="btn-salvar-gira" class="w-full flex-grow btn-oya-acao font-extrabold py-4 px-6 rounded-xl transition flex items-center justify-center gap-2 shadow-md">
-                            <i class="fa-regular fa-calendar-check"></i>
-                            <span id="label-btn-salvar-gira">Publicar Agendamento no Calendário</span>
-                        </button>
-                        <button type="button" id="btn-cancelar-edicao-gira" onclick="cancelarEdicaoGira()" class="hidden bg-[#F5F0E8] hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 font-extrabold py-4 px-4 rounded-xl text-xs uppercase tracking-wider shrink-0">
-                            Cancelar
-                        </button>
-                    </div>
-                </form>
+                </div>
             </section>
 
-            <!-- COLUNA DIREITA (5 COLUNAS): CRIAR / EDITAR AVISO OFICIAL & MURAL ATIVO -->
-            <section id="form-aviso" class="lg:col-span-5 pro-card p-6 sm:p-8 relative overflow-hidden space-y-6">
-                <div class="barra-topo-card bg-[#A9D8E8]"></div>
-
-                <div class="flex items-center gap-3.5 border-b border-[#8E2638]/10 pb-5">
-                    <div class="icone-editorial-azul">
-                        <i class="fa-solid fa-bullhorn text-base"></i>
+            <!-- CARD DIREITA: MURAL DA CORRENTE / PUBLICAR COMUNICADO -->
+            <section id="form-aviso" class="oya-card oya-card--mural">
+                <div class="oya-card-head">
+                    <div class="oya-card-head-left">
+                        <span class="oya-card-icon-box" aria-hidden="true">
+                            <i class="fa-regular fa-paper-plane"></i>
+                        </span>
+                        <div>
+                            <h3 id="titulo-form-aviso" class="oya-card-title">Mural da Corrente</h3>
+                            <p class="oya-card-subtitle">Avisos oficiais e convocações</p>
+                        </div>
                     </div>
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#2b677a] block">Mural da Corrente</span>
-                        <h3 id="titulo-form-aviso" class="text-lg sm:text-xl font-extrabold text-slate-900">Publicar Comunicado</h3>
-                    </div>
+                    <span class="oya-card-tag oya-card-tag--blue">Avisos</span>
                 </div>
 
-                <form id="form-criar-aviso" onsubmit="salvarAviso(event)" class="space-y-4">
-                    <input type="hidden" id="aviso-edit-id" value="">
+                <div class="oya-card-body">
+                    <form id="form-criar-aviso" onsubmit="salvarAviso(event)" class="oya-form">
+                        <input type="hidden" id="aviso-edit-id" value="">
 
-                    <div class="grid grid-cols-2 gap-3.5">
-                        <div>
-                            <label for="aviso-validade" class="label-grande">Exibir Até:</label>
-                            <input type="date" id="aviso-validade" required class="input-grande">
+                        <div class="oya-form-row oya-row-6-6">
+                            <div class="oya-field">
+                                <label for="aviso-validade" class="oya-label">Exibir até</label>
+                                <input type="date" id="aviso-validade" required class="oya-input">
+                            </div>
+                            <div class="oya-field">
+                                <label for="aviso-tipo" class="oya-label">Prioridade</label>
+                                <select id="aviso-tipo" class="oya-input cursor-pointer">
+                                    <option value="normal">Informativo</option>
+                                    <option value="urgente">Urgente</option>
+                                    <option value="mensalidade">Financeiro</option>
+                                    <option value="reuniao">Convocação</option>
+                                </select>
+                            </div>
                         </div>
-                        <div>
-                            <label for="aviso-tipo" class="label-grande">Prioridade:</label>
-                            <select id="aviso-tipo" class="input-grande cursor-pointer">
-                                <option value="normal">Informativo</option>
-                                <option value="urgente">Urgente</option>
-                                <option value="mensalidade">Financeiro</option>
-                                <option value="reuniao">Convocação</option>
-                            </select>
+
+                        <div class="oya-field">
+                            <label for="aviso-titulo" class="oya-label">Título do Comunicado</label>
+                            <input type="text" id="aviso-titulo" required placeholder="Ex: Reunião Geral da Corrente" class="oya-input">
                         </div>
-                    </div>
 
-                    <div>
-                        <label for="aviso-titulo" class="label-grande">Título do Comunicado:</label>
-                        <input type="text" id="aviso-titulo" required placeholder="Ex: Reunião Geral da Corrente" class="input-grande">
-                    </div>
+                        <div class="oya-field">
+                            <label for="aviso-mensagem" class="oya-label">Mensagem aos Filhos</label>
+                            <textarea id="aviso-mensagem" rows="3" required placeholder="Digite a orientação completa da direção..." class="oya-input oya-textarea"></textarea>
+                        </div>
 
-                    <div>
-                        <label for="aviso-mensagem" class="label-grande">Mensagem aos Filhos:</label>
-                        <textarea id="aviso-mensagem" rows="3" required placeholder="Digite a orientação completa da direção..." class="input-grande resize-none"></textarea>
-                    </div>
+                        <div class="oya-form-actions">
+                            <button type="submit" id="btn-salvar-aviso" class="oya-btn oya-btn-primary oya-btn-full">
+                                <i class="fa-regular fa-paper-plane" aria-hidden="true"></i>
+                                <span id="label-btn-salvar-aviso">Distribuir Comunicado</span>
+                            </button>
+                            <button type="button" id="btn-cancelar-edicao-aviso" onclick="cancelarEdicaoAviso()" class="hidden oya-btn oya-btn-secondary">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
 
-                    <div class="flex items-center gap-2.5">
-                        <button type="submit" id="btn-salvar-aviso" class="w-full flex-grow bg-slate-900 hover:bg-[#8E2638] text-white font-extrabold py-3.5 px-5 rounded-xl transition flex items-center justify-center gap-2 shadow-sm text-xs uppercase tracking-wider">
-                            <i class="fa-solid fa-paper-plane"></i>
-                            <span id="label-btn-salvar-aviso">Distribuir Comunicado</span>
-                        </button>
-                        <button type="button" id="btn-cancelar-edicao-aviso" onclick="cancelarEdicaoAviso()" class="hidden bg-[#F5F0E8] hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 font-extrabold py-3.5 px-4 rounded-xl text-xs uppercase tracking-wider shrink-0">
-                            Cancelar
-                        </button>
-                    </div>
-                </form>
-
-                <!-- Lista rápida de avisos ativos para edição e exclusão -->
-                <div class="pt-4 border-t border-[#8E2638]/10">
-                    <h4 class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-3">Comunicados Ativos no Mural:</h4>
-                    <div id="admin-lista-avisos" class="space-y-2 max-h-[190px] overflow-y-auto custom-scroll pr-1">
-                        <div class="text-center py-4 text-slate-400"><div class="loader"></div></div>
+                    <div class="oya-avisos-ativos">
+                        <h4 class="oya-mini-heading">Comunicados Ativos no Mural</h4>
+                        <div id="admin-lista-avisos" class="space-y-2 max-h-[210px] overflow-y-auto custom-scroll pr-1">
+                            <div class="text-center py-4 text-slate-400"><div class="loader"></div></div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -315,116 +455,125 @@
         </div>
 
         <!-- SECÇÃO INFERIOR: PRÓXIMAS GIRAS AGENDADAS & CHECK-IN DA CORRENTE -->
-        <section class="pro-card p-6 sm:p-8 relative overflow-hidden">
-            <div class="barra-topo-card bg-gradient-to-r from-[#8E2638] via-[#A9D8E8] to-[#8E2638]"></div>
-            
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b border-[#8E2638]/10 pb-5">
-                <div class="flex items-center gap-3.5">
-                    <div class="icone-editorial-grena">
-                        <i class="fa-solid fa-users-viewfinder text-base"></i>
-                    </div>
+        <section id="secao-calendario" class="oya-card oya-card--giras oya-enter oya-enter-3">
+            <div class="oya-card-head oya-card-head-wrap">
+                <div class="oya-card-head-left">
+                    <span class="oya-card-icon-box" aria-hidden="true">
+                        <i class="fa-regular fa-calendar-days"></i>
+                    </span>
                     <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Controlo de Presença em Tempo Real</span>
-                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Próximas Giras &amp; Check-in da Corrente</h3>
+                        <h3 class="oya-card-title">Próximas Giras &amp; Check-in da Corrente</h3>
+                        <p class="oya-card-subtitle">Acompanhamento de presenças, justificativas e escala</p>
                     </div>
                 </div>
-                <span class="text-xs font-bold text-slate-500 bg-[#F5F0E8] border border-[#8E2638]/15 px-3.5 py-1.5 rounded-full">
-                    <i class="fa-regular fa-hand-pointer text-[#8E2638] mr-1"></i> Clique em "Ver Lista de Presença" para abrir os nomes
+                <span class="oya-header-hint">
+                    <i class="fa-regular fa-hand-pointer" aria-hidden="true"></i>
+                    Clique em &ldquo;Ver Lista de Presença&rdquo; para abrir os nomes
                 </span>
             </div>
 
-            <!-- BARRA DE PESQUISA E FILTRO RÁPIDO DE GIRAS -->
-            <div class="barra-filtros-giras">
-                <div class="campo-busca-gira">
-                    <i class="fa-solid fa-magnifying-glass icone-busca-gira" aria-hidden="true"></i>
-                    <input
-                        type="text"
-                        id="filtro-giras-busca"
-                        class="input-grande input-busca-gira"
-                        placeholder="Filtrar por linha, vestimenta, preceito, data ou mês..."
-                        oninput="filtrarGirasAdmin()"
-                        autocomplete="off"
-                    >
+            <div class="oya-card-body">
+                <div class="barra-filtros-giras">
+                    <div class="campo-busca-gira">
+                        <i class="fa-solid fa-magnifying-glass icone-busca-gira" aria-hidden="true"></i>
+                        <input
+                            type="text"
+                            id="filtro-giras-busca"
+                            class="oya-input input-busca-gira"
+                            placeholder="Filtrar por linha, vestimenta, preceito, data ou mês..."
+                            oninput="filtrarGirasAdmin()"
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <div class="acoes-filtro-gira">
+                        <select id="filtro-giras-mes" onchange="filtrarGirasAdmin()" class="oya-input select-filtro-mes cursor-pointer" aria-label="Filtrar por mês">
+                            <option value="TODOS">Todos os Meses</option>
+                        </select>
+
+                        <button type="button" id="btn-limpar-filtro-giras" onclick="limparFiltrosGirasAdmin()" class="oya-btn oya-btn-secondary hidden">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            <span>Limpar</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="acoes-filtro-gira">
-                    <select id="filtro-giras-mes" onchange="filtrarGirasAdmin()" class="input-grande select-filtro-mes cursor-pointer" aria-label="Filtrar por mês">
-                        <option value="TODOS">Todos os Meses</option>
-                    </select>
+                <div id="resumo-filtro-giras" class="resumo-filtro-giras hidden"></div>
 
-                    <button type="button" id="btn-limpar-filtro-giras" onclick="limparFiltrosGirasAdmin()" class="btn-limpar-filtro hidden">
-                        <i class="fa-solid fa-xmark"></i>
-                        <span>Limpar</span>
-                    </button>
-                </div>
-            </div>
-
-            <div id="resumo-filtro-giras" class="resumo-filtro-giras hidden"></div>
-
-            <div id="container-giras-admin">
-                <div class="text-center py-12 text-slate-400">
-                    <div class="loader mb-3"></div><br>A carregar calendário e presenças...
+                <div id="container-giras-admin">
+                    <div class="text-center py-12 text-slate-400">
+                        <div class="loader mb-3"></div><br>A carregar calendário e presenças...
+                    </div>
                 </div>
             </div>
         </section>
 
     </main>
 
-    <!-- RODAPÉ EDITORIAL -->
-    <footer class="w-full py-6 text-center text-xs text-slate-500 border-t border-[#8E2638]/10 bg-[#F5F0E8]/60 relative z-10 no-print">
-        <p class="font-semibold text-slate-600/80">Templo de Umbanda Ventos de Oyá &bull; Painel Administrativo</p>
+    <!-- RODAPÉ INSTITUCIONAL -->
+    <footer class="oya-footer no-print">
+        <div class="oya-container oya-footer-inner">
+            <div class="oya-footer-left">
+                <strong>Templo de Umbanda Ventos de Oyá</strong>
+                <span>Tradição &bull; Fé &bull; União</span>
+            </div>
+            <div class="oya-footer-right">
+                <span class="oya-sync-dot" aria-hidden="true"></span>
+                <span>Sincronização em tempo real ativa</span>
+                <span class="oya-footer-sep" aria-hidden="true">|</span>
+                <a href="https://www.instagram.com/nopee.design/" target="_blank" rel="noopener noreferrer" class="oya-footer-credit">Design por Nope Design</a>
+            </div>
+        </div>
     </footer>
 
     <!-- MODAL (ADMIN): LISTA COMPLETA DE PRESENÇAS E JUSTIFICATIVAS DA GIRA -->
     <div id="modal-presencas-admin" class="hidden fixed inset-0 modal-bg z-[65] flex items-center justify-center p-4 no-print">
-        <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] border border-[#8E2638]/20">
+        <div class="oya-modal-box">
             
-            <div class="painel-hero-oya text-white px-6 py-5 flex justify-between items-center">
+            <div class="oya-modal-head">
                 <div>
-                    <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#A9D8E8] block">Controlo de Corrente em Tempo Real</span>
-                    <h3 class="font-extrabold text-xl leading-tight mt-0.5" id="modal-pres-admin-titulo">Lista de Presença da Gira</h3>
+                    <span class="oya-modal-eyebrow">Controlo de Corrente em Tempo Real</span>
+                    <h3 class="oya-modal-title" id="modal-pres-admin-titulo">Lista de Presença da Gira</h3>
                 </div>
-                <button onclick="fecharModalPresencasAdmin()" type="button" class="text-white/70 hover:text-white transition w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/10">
-                    <i class="fa-solid fa-xmark text-xl"></i>
+                <button onclick="fecharModalPresencasAdmin()" type="button" class="oya-btn oya-btn-secondary oya-btn-icon" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </div>
             
-            <!-- RESUMO RÁPIDO DE CONTADORES -->
-            <div class="grid grid-cols-3 gap-3 p-5 bg-[#F5F0E8] border-b border-[#8E2638]/15 text-center">
-                <div class="bg-white border border-emerald-200 rounded-2xl p-3 shadow-sm">
-                    <p class="text-[10px] font-extrabold uppercase text-emerald-700">Confirmados</p>
-                    <p class="text-2xl font-black text-emerald-700 mt-0.5" id="cont-admin-presentes">0</p>
+            <div class="oya-modal-stats">
+                <div class="oya-stat-box oya-stat-ok">
+                    <p class="oya-stat-label">Confirmados</p>
+                    <p class="oya-stat-num" id="cont-admin-presentes">0</p>
                 </div>
-                <div class="bg-white border border-[#8E2638]/30 rounded-2xl p-3 shadow-sm">
-                    <p class="text-[10px] font-extrabold uppercase text-[#8E2638]">Ausências Justificadas</p>
-                    <p class="text-2xl font-black text-[#8E2638] mt-0.5" id="cont-admin-ausentes">0</p>
+                <div class="oya-stat-box oya-stat-aus">
+                    <p class="oya-stat-label">Ausências Justificadas</p>
+                    <p class="oya-stat-num" id="cont-admin-ausentes">0</p>
                 </div>
-                <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm">
-                    <p class="text-[10px] font-extrabold uppercase text-slate-400">Sem Resposta</p>
-                    <p class="text-2xl font-black text-slate-700 mt-0.5" id="cont-admin-pendentes">0</p>
+                <div class="oya-stat-box oya-stat-pend">
+                    <p class="oya-stat-label">Sem Resposta</p>
+                    <p class="oya-stat-num" id="cont-admin-pendentes">0</p>
                 </div>
             </div>
 
-            <!-- LISTAS SEPARADAS (CONFIRMADOS / AUSENTES COM MOTIVO / PENDENTES) -->
-            <div class="p-6 overflow-y-auto custom-scroll flex-grow grid grid-cols-1 md:grid-cols-2 gap-6 bg-white">
+            <div class="oya-modal-lists custom-scroll">
                 <div>
-                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 mb-3 flex items-center gap-1.5">
-                        <i class="fa-solid fa-circle-check"></i> Médiuns Confirmados na Corrente
+                    <h4 class="oya-modal-list-title is-ok">
+                        <i class="fa-regular fa-circle-check" aria-hidden="true"></i> Médiuns Confirmados na Corrente
                     </h4>
                     <div id="lista-admin-confirmados" class="space-y-2"></div>
                 </div>
                 <div class="space-y-6">
                     <div>
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#8E2638] mb-3 flex items-center gap-1.5">
-                            <i class="fa-solid fa-circle-xmark"></i> Ausências &amp; Justificativas
+                        <h4 class="oya-modal-list-title is-aus">
+                            <i class="fa-regular fa-circle-xmark" aria-hidden="true"></i> Ausências &amp; Justificativas
                         </h4>
                         <div id="lista-admin-ausentes" class="space-y-2"></div>
                     </div>
                     <div class="pt-4 border-t border-slate-100">
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
-                            <i class="fa-regular fa-clock"></i> Ainda Não Responderam
+                        <h4 class="oya-modal-list-title is-pend">
+                            <i class="fa-regular fa-clock" aria-hidden="true"></i> Ainda Não Responderam
                         </h4>
-                        <div id="lista-admin-pendentes" class="flex flex-wrap gap-1.5"></div>
+                        <div id="lista-admin-pendentes" class="flex flex-wrap gap-2"></div>
                     </div>
                 </div>
             </div>

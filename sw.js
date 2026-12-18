@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ventos-de-oya-v8';
+const CACHE_NAME = 'ventos-de-oya-v9';
 const ASSETS = [
     './',
     './index.html',
@@ -35,7 +35,7 @@ self.addEventListener('install', (event) => {
         caches.open(CACHE_NAME).then(async (cache) => {
             await Promise.allSettled(
                 ASSETS.map(async (asset) => {
-                    const response = await fetch(asset, { cache: 'no-cache' });
+                    const response = await fetch(asset, { cache: 'no-store' });
                     if (response && response.ok) {
                         await cache.put(asset, response);
                     }
@@ -61,6 +61,11 @@ function isHtmlNavigation(request, url) {
         request.destination === 'document' ||
         url.pathname.endsWith('.html')
     );
+}
+
+function isStylesOrManifest(url) {
+    const ext = url.pathname.toLowerCase();
+    return ext.endsWith('.css') || ext.endsWith('.json');
 }
 
 function isStaticAsset(request, url) {
@@ -105,9 +110,9 @@ function resolveOfflineFallback(url) {
     return caches.match('./index.html', { ignoreSearch: true });
 }
 
-async function networkFirstHtml(request, url) {
+async function networkFirst(request, fallbackUrl = null) {
     try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: 'no-store' });
         if (response && response.ok) {
             const cache = await caches.open(CACHE_NAME);
             cache.put(request, response.clone());
@@ -116,7 +121,7 @@ async function networkFirstHtml(request, url) {
     } catch {
         const cached = await caches.match(request, { ignoreSearch: true });
         if (cached) return cached;
-        return resolveOfflineFallback(url);
+        return fallbackUrl ? resolveOfflineFallback(fallbackUrl) : Response.error();
     }
 }
 
@@ -143,8 +148,8 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (url.hostname.includes('supabase.co')) return;
 
-    if (isHtmlNavigation(request, url)) {
-        event.respondWith(networkFirstHtml(request, url));
+    if (url.origin === self.location.origin && (isHtmlNavigation(request, url) || isStylesOrManifest(url))) {
+        event.respondWith(networkFirst(request, url));
         return;
     }
 
@@ -161,7 +166,6 @@ self.addEventListener('fetch', (event) => {
     );
 });
 
-// Quando o filho clicar na notificação do telemóvel, abre o app
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     event.waitUntil(

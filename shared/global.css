@@ -11,14 +11,39 @@
     --cor-texto-suave: #52525b;
 }
 
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
 body {
+    margin: 0;
     background-color: var(--cor-areia);
-    background-image: 
+    background-image:
         radial-gradient(circle at 12% 18%, rgba(169, 216, 232, 0.35) 0%, transparent 45%),
         radial-gradient(circle at 88% 82%, rgba(142, 38, 56, 0.08) 0%, transparent 45%);
     font-family: 'Plus Jakarta Sans', sans-serif;
     color: var(--cor-tinta);
     -webkit-font-smoothing: antialiased;
+}
+
+/* Proteção contra imagens e ícones gigantes quando falta utilitário */
+img, svg {
+    display: block;
+    max-width: 100%;
+}
+
+img {
+    height: auto;
+}
+
+.fa-solid,
+.fa-regular,
+.fa-brands {
+    line-height: 1;
 }
 
 .textura-linho {
@@ -48,7 +73,7 @@ body {
 .text-oya { color: var(--cor-oya-grena); }
 .bg-oya { background-color: var(--cor-oya-grena); }
 
-/* --- ENQUADRAMENTO DO LOGO (PNG TRANSPARENTE OU MOLDURA SUAVE) --- */
+/* --- ENQUADRAMENTO DO LOGO --- */
 .logo-templo {
     display: block;
     width: 100%;
@@ -59,7 +84,7 @@ body {
     background-color: #141112;
 }
 
-/* --- FOCO VISÍVEL PARA TECLADO E LEITORES DE TELA --- */
+/* --- FOCO VISÍVEL --- */
 :is(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2.5px solid var(--cor-oya-grena);
     outline-offset: 2px;
@@ -70,7 +95,7 @@ body {
     border-radius: 0.75rem;
 }
 
-/* --- CONTRASTE REVISADO SOBRE FUNDO AREIA (#F5F0E8) E BRANCO (#FFFFFF) --- */
+/* --- CONTRASTE --- */
 .text-slate-400,
 .text-slate-500 {
     color: var(--cor-texto-secundario);
@@ -80,6 +105,79 @@ body {
     color: var(--cor-texto-suave);
 }
 
+/* --- UTILITÁRIOS COMPARTILHADOS DE LAYOUT --- */
+.min-h-screen { min-height: 100vh; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-grow { flex-grow: 1; }
+.shrink-0 { flex-shrink: 0; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-3\.5 { gap: 0.875rem; }
+.gap-4 { gap: 1rem; }
+.gap-8 { gap: 2rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.space-y-5 > * + * { margin-top: 1.25rem; }
+.space-y-6 > * + * { margin-top: 1.5rem; }
+.space-y-8 > * + * { margin-top: 2rem; }
+
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.fixed { position: fixed; }
+.sticky { position: sticky; }
+.relative { position: relative; }
+.inset-0 { inset: 0; }
+.top-0 { top: 0; }
+.bottom-5 { bottom: 1.25rem; }
+.right-5 { right: 1.25rem; }
+.z-0 { z-index: 0; }
+.z-10 { z-index: 10; }
+.z-40 { z-index: 40; }
+.z-50 { z-index: 50; }
+.z-\[65\] { z-index: 65; }
+
+/* Dimensões essenciais do header, logo e botões */
+.w-9 { width: 2.25rem; }
+.h-9 { height: 2.25rem; }
+.w-11 { width: 2.75rem; }
+.h-11 { height: 2.75rem; }
+.w-full { width: 100%; }
+.h-20 { height: 5rem; }
+.h-72 { height: 18rem; }
+.max-w-7xl { max-width: 80rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.p-0\.5 { padding: 0.125rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.rounded-full { border-radius: 9999px; }
+.overflow-hidden { overflow: hidden; }
+.overflow-x-hidden { overflow-x: hidden; }
+.pointer-events-none { pointer-events: none; }
+.hidden { display: none; }
+
+@media (min-width: 640px) {
+    .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .sm\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .sm\:col-span-5 { grid-column: span 5 / span 5; }
+    .sm\:col-span-7 { grid-column: span 7 / span 7; }
+}
+
+@media (min-width: 1024px) {
+    .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
+    .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .lg\:col-span-5 { grid-column: span 5 / span 5; }
+    .lg\:col-span-7 { grid-column: span 7 / span 7; }
+}
+
+/* --- CARDS E BOTÕES --- */
 .pro-card {
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(142, 38, 56, 0.14);
@@ -104,6 +202,7 @@ body {
     font-weight: 700;
     font-size: 0.8rem;
     transition: all 0.2s ease;
+    cursor: pointer;
 }
 
 .btn-editorial-outline:hover,
@@ -166,7 +265,6 @@ body {
 
 @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 .toast-anim { animation: slideIn 0.3s ease forwards; }
-
 
 /* =========================================================================
    BANNER DISCRETO DE MODO OFFLINE (COMPARTILHADO)

@@ -91,3 +91,11 @@
     ├── 📄 index.html
     ├── 📄 style.css
     └── 📄 script.js
+
+
+cores 
+Fundo #F5F1E8 
+Vinho #81283D
+Azul #DCECEF
+Texto #25232A
+Cartões #FFFFFF
