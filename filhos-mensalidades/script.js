@@ -12,35 +12,93 @@ let mensalidadesCacheLocal = [];
 let debitosCacheLocal = [];
 let filhoIdSendoEditado = null;
 
+let timerAtualizacaoRealtime = null;
+let atualizacaoEmAndamento = false;
+let precisaNovaAtualizacao = false;
+const timersBadgesMenuAdmin = {};
+
 const inputIngresso = document.getElementById('novo-filho-data');
 if (inputIngresso) inputIngresso.value = dataHoje;
+
+function sincronizarEstadoVisibilidadeAnimacoes() {
+    if (!document.body) return;
+    document.body.classList.toggle('aba-oculta', Boolean(document.hidden));
+}
+
+function inicializarControleAnimacoesVisibilidade() {
+    sincronizarEstadoVisibilidadeAnimacoes();
+    document.addEventListener('visibilitychange', sincronizarEstadoVisibilidadeAnimacoes);
+}
+
+function parseDataLocal(dataStr) {
+    if (!dataStr) return new Date();
+    const partes = String(dataStr).split('-').map(Number);
+    if (partes.length === 3 && partes.every(n => !Number.isNaN(n))) {
+        return new Date(partes[0], partes[1] - 1, partes[2]);
+    }
+    return new Date(dataStr);
+}
+
+function escaparHtml(texto) {
+    return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function agendarAtualizacaoRealtime(esperaMs = 200) {
+    if (timerAtualizacaoRealtime) {
+        clearTimeout(timerAtualizacaoRealtime);
+    }
+    timerAtualizacaoRealtime = setTimeout(() => {
+        timerAtualizacaoRealtime = null;
+        carregarGestaoFilhosMensalidades();
+    }, esperaMs);
+}
 
 // =========================================================================
 // 1. CARREGAMENTO GERAL DE FILHOS, COMPROVANTES E MENSALIDADES
 // =========================================================================
 export async function carregarGestaoFilhosMensalidades() {
-    const [resFilhos, resComps, resMens, resDebs] = await Promise.all([
-        supabase.from('filhos').select('*').order('nome', { ascending: true }),
-        supabase.from('comprovantes').select('*').order('created_at', { ascending: false }),
-        supabase.from('mensalidades').select('*'),
-        supabase.from('debitos_extras').select('*')
-    ]);
-
-    filhosCacheLocal = resFilhos.data || [];
-    comprovantesCacheLocal = resComps.data || [];
-    mensalidadesCacheLocal = resMens.data || [];
-    debitosCacheLocal = resDebs.data || [];
-
-    // Atualiza badges do menu
-    const badgeComps = document.getElementById('badge-comprovantes-menu');
-    if (badgeComps) {
-        badgeComps.innerText = comprovantesCacheLocal.length;
-        badgeComps.classList.toggle('hidden', comprovantesCacheLocal.length === 0);
+    if (atualizacaoEmAndamento) {
+        precisaNovaAtualizacao = true;
+        return;
     }
 
-    renderizarRadarAniversariantesAdmin(filhosCacheLocal);
-    renderizarComprovantesAdmin(comprovantesCacheLocal);
-    renderizarListaFilhosAdmin(filhosCacheLocal, mensalidadesCacheLocal, debitosCacheLocal);
+    atualizacaoEmAndamento = true;
+
+    try {
+        const [resFilhos, resComps, resMens, resDebs] = await Promise.all([
+            supabase.from('filhos').select('*').order('nome', { ascending: true }),
+            supabase.from('comprovantes').select('*').order('created_at', { ascending: false }),
+            supabase.from('mensalidades').select('*'),
+            supabase.from('debitos_extras').select('*')
+        ]);
+
+        filhosCacheLocal = resFilhos.data || [];
+        comprovantesCacheLocal = resComps.data || [];
+        mensalidadesCacheLocal = resMens.data || [];
+        debitosCacheLocal = resDebs.data || [];
+
+        // Atualiza badges do menu
+        const badgeComps = document.getElementById('badge-comprovantes-menu');
+        if (badgeComps) {
+            badgeComps.innerText = comprovantesCacheLocal.length;
+            badgeComps.classList.toggle('hidden', comprovantesCacheLocal.length === 0);
+        }
+
+        renderizarRadarAniversariantesAdmin(filhosCacheLocal);
+        renderizarComprovantesAdmin(comprovantesCacheLocal);
+        filtrarCorrenteAtiva();
+    } finally {
+        atualizacaoEmAndamento = false;
+        if (precisaNovaAtualizacao) {
+            precisaNovaAtualizacao = false;
+            agendarAtualizacaoRealtime(80);
+        }
+    }
 }
 
 // =========================================================================
@@ -81,9 +139,9 @@ function renderizarRadarAniversariantesAdmin(filhos) {
                     <span class="w-8 h-8 rounded-lg ${a.isHoje ? 'bg-[#8E2638] text-white' : 'bg-[#F5F0E8] text-[#8E2638]'} font-black flex items-center justify-center shrink-0">
                         ${a.dia.toString().padStart(2, '0')}
                     </span>
-                    <span class="font-bold text-slate-800 capitalize">${a.nome}</span>
+                    <span class="font-bold text-slate-800 capitalize">${escaparHtml(a.nome)}</span>
                 </div>
-                ${a.isHoje ? `<span class="bg-[#8E2638] text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full animate-bounce">🎉 É Hoje!</span>` : `<span class="font-bold text-slate-400">Dia ${a.dia.toString().padStart(2, '0')}/${a.mes.toString().padStart(2, '0')}</span>`}
+                ${a.isHoje ? `<span class="bg-[#8E2638] text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">🎉 É Hoje!</span>` : `<span class="font-bold text-slate-400">Dia ${a.dia.toString().padStart(2, '0')}/${a.mes.toString().padStart(2, '0')}</span>`}
             </div>
         `).join('');
 
@@ -96,11 +154,11 @@ function renderizarRadarAniversariantesAdmin(filhos) {
                         ${t.dia.toString().padStart(2, '0')}
                     </span>
                     <div>
-                        <p class="font-bold text-slate-800 capitalize leading-tight">${t.nome}</p>
+                        <p class="font-bold text-slate-800 capitalize leading-tight">${escaparHtml(t.nome)}</p>
                         <p class="text-[10px] font-semibold text-[#2b677a]">${t.anos} ${t.anos === 1 ? 'ano de casa' : 'anos de casa'}</p>
                     </div>
                 </div>
-                ${t.isHoje ? `<span class="bg-[#2b677a] text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full animate-pulse">🕊️ Hoje!</span>` : `<span class="bg-[#A9D8E8]/40 text-[#1e4e5f] text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-lg">${t.anos} ${t.anos === 1 ? 'Ano' : 'Anos'}</span>`}
+                ${t.isHoje ? `<span class="bg-[#2b677a] text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">🕊️ Hoje!</span>` : `<span class="bg-[#A9D8E8]/40 text-[#1e4e5f] text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-lg">${t.anos} ${t.anos === 1 ? 'Ano' : 'Anos'}</span>`}
             </div>
         `).join('');
 
@@ -136,16 +194,16 @@ function renderizarComprovantesAdmin(comps) {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border border-teal-200 rounded-2xl shadow-sm gap-3">
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
-                    <span class="font-extrabold text-sm text-slate-900 capitalize">${c.filho_nome}</span>
-                    <span class="bg-teal-700 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">${c.valor_pendente || 'PIX'}</span>
+                    <span class="font-extrabold text-sm text-slate-900 capitalize">${escaparHtml(c.filho_nome)}</span>
+                    <span class="bg-teal-700 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">${escaparHtml(c.valor_pendente || 'PIX')}</span>
                 </div>
-                <p class="text-xs font-bold text-slate-700"><i class="fa-solid fa-file-invoice text-teal-600 mr-1.5"></i>${c.observacao}</p>
+                <p class="text-xs font-bold text-slate-700"><i class="fa-solid fa-file-invoice text-teal-600 mr-1.5"></i>${escaparHtml(c.observacao)}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <button onclick="abrirModalComprovante('${c.id}')" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
                     <i class="fa-regular fa-eye text-teal-600"></i> Ver
                 </button>
-                <button onclick="baixarComprovanteAdmin('${c.id}', '${c.filho_id}', '${c.observacao.replace(/'/g, "\\'")}')" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <button onclick="baixarComprovanteAdmin('${c.id}', '${c.filho_id}', '${String(c.observacao || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-check"></i> Dar Baixa na Ficha
                 </button>
                 <button onclick="apagarComprovanteAdmin('${c.id}')" type="button" title="Apagar comprovante" class="text-slate-400 hover:text-[#8E2638] px-2 py-2 rounded-xl hover:bg-[#8E2638]/10 transition">
@@ -158,7 +216,7 @@ function renderizarComprovantesAdmin(comps) {
 
 export async function baixarComprovanteAdmin(compId, filhoId, observacao) {
     // Tenta detetar o mês/ano no texto do comprovante (ex: "Janeiro", "Nov", etc.)
-    const textoObs = observacao.toLowerCase();
+    const textoObs = String(observacao || '').toLowerCase();
     let mesAlvo = null;
     let anoAlvo = new Date().getFullYear();
 
@@ -244,16 +302,28 @@ export async function adicionarFilho(event) {
         if (inputIngresso) inputIngresso.value = dataHoje;
         carregarGestaoFilhosMensalidades();
     } else {
-        alert("Erro ao adicionar filho à corrente.");
+        mostrarToast("Erro ao adicionar integrante", error.message || "Não foi possível registar o filho na corrente.", "erro");
     }
 }
 
-function renderizarListaFilhosAdmin(filhos, mensalidades, debitos) {
+export function filtrarCorrenteAtiva() {
+    const termo = (document.getElementById('filtro-corrente-busca')?.value || '').toLowerCase().trim();
+    const filhosFiltrados = !termo
+        ? filhosCacheLocal
+        : filhosCacheLocal.filter(f => String(f.nome || '').toLowerCase().includes(termo));
+
+    renderizarListaFilhosAdmin(filhosFiltrados, mensalidadesCacheLocal, debitosCacheLocal, Boolean(termo));
+}
+
+function renderizarListaFilhosAdmin(filhos, mensalidades, debitos, haBuscaAtiva = false) {
     const container = document.getElementById('lista-filhos-limpa');
     if (!container) return;
 
     if (filhos.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center col-span-2">Nenhum filho registado.</p>`;
+        const msg = haBuscaAtiva
+            ? 'Nenhum integrante encontrado com esse nome.'
+            : 'Nenhum filho registado.';
+        container.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center col-span-2">${escaparHtml(msg)}</p>`;
         return;
     }
 
@@ -261,6 +331,7 @@ function renderizarListaFilhosAdmin(filhos, mensalidades, debitos) {
         const pagas = mensalidades.filter(m => String(m.filho_id) === String(f.id)).length;
         const exts = debitos.filter(d => String(d.filho_id) === String(f.id));
         const totalExtras = exts.reduce((acc, x) => acc + x.valor, 0);
+        const linkFichaCadastral = `../fichas-cadastrais/index.html?filho=${encodeURIComponent(String(f.id))}`;
 
         return `
             <article class="card-filho-admin space-y-4">
@@ -271,14 +342,17 @@ function renderizarListaFilhosAdmin(filhos, mensalidades, debitos) {
                                 ${f.is_admin ? 'Direção / Admin' : 'Médium / Filho'}
                             </span>
                         </div>
-                        <h4 class="text-lg font-extrabold text-slate-900 capitalize">${f.nome}</h4>
+                        <h4 class="text-lg font-extrabold text-slate-900 capitalize">${escaparHtml(f.nome)}</h4>
                     </div>
 
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                        <a href="${linkFichaCadastral}" class="bg-[#F5F0E8] hover:bg-[#A9D8E8]/45 text-[#8E2638] border border-[#8E2638]/25 text-xs font-extrabold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-id-card-clip"></i> Ficha Cadastral
+                        </a>
                         <button onclick="abrirFicha('${f.id}')" type="button" class="bg-[#8E2638] hover:bg-[#681927] text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5">
                             <i class="fa-solid fa-file-invoice-dollar"></i> Ficha Financeira
                         </button>
-                        <button onclick="apagarFilhoAdmin('${f.id}', '${f.nome.replace(/'/g, "\\'")}')" type="button" title="Desligar/Apagar filho" class="text-slate-400 hover:text-[#8E2638] w-8 h-8 rounded-xl hover:bg-[#8E2638]/10 flex items-center justify-center transition">
+                        <button onclick="apagarFilhoAdmin('${f.id}', '${String(f.nome || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')" type="button" title="Desligar/Apagar filho" class="text-slate-400 hover:text-[#8E2638] w-8 h-8 rounded-xl hover:bg-[#8E2638]/10 flex items-center justify-center transition">
                             <i class="fa-solid fa-trash-can text-xs"></i>
                         </button>
                     </div>
@@ -303,7 +377,7 @@ export async function apagarFilhoAdmin(filhoId, filhoNome) {
             mostrarToast("Integrante Desligado", `${filhoNome} foi removido da corrente.`);
             carregarGestaoFilhosMensalidades();
         } else {
-            alert("Erro ao remover filho.");
+            mostrarToast("Erro ao remover integrante", error.message || "Não foi possível remover o filho.", "erro");
         }
     }
 }
@@ -328,7 +402,7 @@ export async function abrirFicha(filhoId) {
     const pagamentos = (resPagos.data || []).map(p => p.mes_ano);
     const extras = resExtras.data || [];
 
-    const dataInicio = new Date(filho.data_entrada || filho.data_cadastro || dataHoje);
+    const dataInicio = parseDataLocal(filho.data_entrada || dataHoje);
     const dataAtual = new Date();
     let cursorData = new Date(dataInicio.getFullYear(), dataInicio.getMonth(), 1);
     let hojeData = new Date(dataAtual.getFullYear(), dataAtual.getMonth(), 1);
@@ -347,6 +421,9 @@ export async function abrirFicha(filhoId) {
         cursorData.setMonth(cursorData.getMonth() + 1);
     }
 
+    const valorMensalidade = Number(filho.valor_mensalidade || 100);
+    const valorMensalidadeFormatado = valorMensalidade.toFixed(2).replace('.', ',');
+
     let htmlMeses = '';
     let qtdMesesDevidos = 0;
     let valorDevidoMeses = 0;
@@ -357,12 +434,12 @@ export async function abrirFicha(filhoId) {
 
         if (!isPago && !m.isFuturo) {
             qtdMesesDevidos++;
-            valorDevidoMeses += 100;
+            valorDevidoMeses += valorMensalidade;
             htmlMeses += `
                 <div class="flex justify-between items-center p-3 border border-[#8E2638]/25 bg-[#8E2638]/5 rounded-xl text-xs">
                     <div>
                         <span class="font-extrabold text-slate-900 block">${mesesNomesCompletos[m.mes-1]} ${m.ano}</span>
-                        <span class="text-[10px] font-bold text-[#8E2638]">Pendente (R$ 100,00)</span>
+                        <span class="text-[10px] font-bold text-[#8E2638]">Pendente (R$ ${valorMensalidadeFormatado})</span>
                     </div>
                     <button onclick="marcarMensalidadePago('${filhoId}', '${mesStr}')" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-lg transition shadow-sm">
                         Marcar Pago
@@ -391,7 +468,7 @@ export async function abrirFicha(filhoId) {
         return `
             <div class="flex justify-between items-center p-3 border border-[#8E2638]/20 bg-[#F5F0E8]/70 rounded-xl text-xs">
                 <div>
-                    <span class="font-bold text-slate-900 block">${e.descricao}</span>
+                    <span class="font-bold text-slate-900 block">${escaparHtml(e.descricao)}</span>
                     <span class="text-[10px] font-extrabold text-[#8E2638]">R$ ${e.valor.toFixed(2).replace('.', ',')}</span>
                 </div>
                 <button onclick="reverterDebitoExtra('${e.id}', '${filhoId}')" type="button" class="text-slate-400 hover:text-[#8E2638] px-2.5 py-1 rounded-lg hover:bg-red-50 transition">
@@ -433,7 +510,7 @@ export async function salvarDatasFilho() {
         if (f) { f.data_nascimento = nascimento; f.data_entrada = entrada; }
         renderizarRadarAniversariantesAdmin(filhosCacheLocal);
     } else {
-        alert("Erro ao salvar datas.");
+        mostrarToast("Erro ao salvar datas", error.message || "Não foi possível atualizar as datas do integrante.", "erro");
     }
 }
 
@@ -492,33 +569,58 @@ export async function reverterDebitoExtra(debitoId, filhoId) {
 // =========================================================================
 // 6. BADGES COMPLEMENTARES E TEMPO REAL
 // =========================================================================
+function configurarBadgeMenuAdmin(idElemento, total) {
+    const el = document.getElementById(idElemento);
+    if (!el) return;
+    el.innerText = total || 0;
+    el.classList.toggle('hidden', !(total > 0));
+}
+
+async function atualizarBadgeMenuAdmin(tabela) {
+    if (tabela === 'pedidos_oracao') {
+        const { count, error } = await supabase
+            .from('pedidos_oracao')
+            .select('id', { count: 'exact', head: true });
+        if (!error) configurarBadgeMenuAdmin('badge-oracao-admin', count);
+    } else if (tabela === 'doacoes_registros') {
+        const { count, error } = await supabase
+            .from('doacoes_registros')
+            .select('id', { count: 'exact', head: true })
+            .eq('status', 'pendente');
+        if (!error) configurarBadgeMenuAdmin('badge-doacoes-admin', count);
+    }
+}
+
+function agendarBadgeMenuAdmin(tabela, esperaMs = 200) {
+    if (timersBadgesMenuAdmin[tabela]) {
+        clearTimeout(timersBadgesMenuAdmin[tabela]);
+    }
+    timersBadgesMenuAdmin[tabela] = setTimeout(() => {
+        delete timersBadgesMenuAdmin[tabela];
+        atualizarBadgeMenuAdmin(tabela);
+    }, esperaMs);
+}
+
 async function atualizarBadgesMenuAdmin() {
-    const [resOracao, resDoacoes] = await Promise.all([
-        supabase.from('pedidos_oracao').select('id', { count: 'exact', head: true }),
-        supabase.from('doacoes_registros').select('id', { count: 'exact', head: true }).eq('status', 'pendente')
+    await Promise.all([
+        atualizarBadgeMenuAdmin('pedidos_oracao'),
+        atualizarBadgeMenuAdmin('doacoes_registros')
     ]);
-
-    const configurarBadge = (idElemento, total) => {
-        const el = document.getElementById(idElemento);
-        if (!el) return;
-        el.innerText = total || 0;
-        el.classList.toggle('hidden', !(total > 0));
-    };
-
-    configurarBadge('badge-oracao-admin', resOracao.count);
-    configurarBadge('badge-doacoes-admin', resDoacoes.count);
 }
 
 supabase.channel('admin-filhos-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'filhos' }, () => carregarGestaoFilhosMensalidades())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'comprovantes' }, () => carregarGestaoFilhosMensalidades())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'mensalidades' }, () => carregarGestaoFilhosMensalidades())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'filhos' }, () => agendarAtualizacaoRealtime(200))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comprovantes' }, () => agendarAtualizacaoRealtime(200))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'mensalidades' }, () => agendarAtualizacaoRealtime(200))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_oracao' }, () => agendarBadgeMenuAdmin('pedidos_oracao', 200))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'doacoes_registros' }, () => agendarBadgeMenuAdmin('doacoes_registros', 200))
     .subscribe();
 
 // Expor funções para os botões do HTML
 Object.assign(window, {
     realizarLogout: realizarLogoutGlobal,
     adicionarFilho,
+    filtrarCorrenteAtiva,
     apagarFilhoAdmin,
     abrirFicha,
     fecharFicha,
@@ -533,6 +635,8 @@ Object.assign(window, {
     abrirModalComprovante,
     fecharModalComprovante
 });
+
+inicializarControleAnimacoesVisibilidade();
 
 if (adminAtivo) {
     carregarGestaoFilhosMensalidades();

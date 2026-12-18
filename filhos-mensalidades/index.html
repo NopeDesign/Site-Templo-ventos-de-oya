@@ -2,23 +2,21 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Filhos & Mensalidades | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
     <link rel="manifest" href="../manifest.json">
     <meta name="theme-color" content="#8E2638">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ventos de Oyá">
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +104,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO ENTRE TODAS AS PASTAS DO SISTEMA -->
-                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav aria-label="Menu Administrativo" class="pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -249,14 +247,21 @@
 
         <!-- SECÇÃO 4: CORRENTE ATIVA (FICHAS) -->
         <section class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-1">
                 <div>
                     <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Médiuns &amp; Frequentadores</span>
                     <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Corrente Ativa &amp; Fichas Cadastrais</h3>
                 </div>
-                <span class="text-xs font-bold text-slate-500 bg-[#F5F0E8] border border-[#8E2638]/15 px-3.5 py-1.5 rounded-full w-fit">
-                    <i class="fa-regular fa-folder-open text-[#8E2638] mr-1"></i> Clique em "Abrir Ficha Financeira" para gerir mensalidades e débitos
-                </span>
+
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <div class="relative min-w-[240px]">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#8E2638]/60 text-xs"></i>
+                        <input type="text" id="filtro-corrente-busca" oninput="filtrarCorrenteAtiva()" placeholder="Buscar filho por nome..." class="input-grande pl-10 py-2.5 text-xs">
+                    </div>
+                    <span class="text-xs font-bold text-slate-500 bg-[#F5F0E8] border border-[#8E2638]/15 px-3.5 py-1.5 rounded-full w-fit">
+                        <i class="fa-regular fa-folder-open text-[#8E2638] mr-1"></i> Clique em "Ficha Financeira" para gerir mensalidades e débitos
+                    </span>
+                </div>
             </div>
 
             <div id="lista-filhos-limpa" class="grid grid-cols-1 xl:grid-cols-2 gap-5">

@@ -6,6 +6,146 @@ import {
 // Verifica sessão ativa (permite Filho e Admin)
 const usuarioAtivo = exigirSessao(false);
 let modoVisaoAtual = (usuarioAtivo && usuarioAtivo.is_admin) ? 'admin' : 'filho';
+let filtroAtualFestasFilho = 'todos';
+
+let festasCache = [];
+let itensFestasCache = [];
+let timerAtualizacaoFestas = null;
+let atualizacaoFestasEmAndamento = false;
+let precisaNovaAtualizacaoFestas = false;
+const timersBadgesAdmin = {};
+
+function sincronizarEstadoVisibilidadeAnimacoes() {
+    if (!document.body) return;
+    document.body.classList.toggle('aba-oculta', Boolean(document.hidden));
+}
+
+function inicializarControleAnimacoesVisibilidade() {
+    sincronizarEstadoVisibilidadeAnimacoes();
+    document.addEventListener('visibilitychange', sincronizarEstadoVisibilidadeAnimacoes);
+}
+
+function agendarAtualizacaoFestas(esperaMs = 200) {
+    if (timerAtualizacaoFestas) {
+        clearTimeout(timerAtualizacaoFestas);
+    }
+    timerAtualizacaoFestas = setTimeout(() => {
+        timerAtualizacaoFestas = null;
+        carregarFestas();
+    }, esperaMs);
+}
+
+function escaparAtributoHtml(texto) {
+    return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function formatarDataPtBr(dataIso) {
+    if (!dataIso) return 'Data a definir';
+    const partes = String(dataIso).split('-');
+    if (partes.length !== 3) return dataIso;
+    const [ano, mes, dia] = partes;
+    return `${dia}/${mes}/${ano}`;
+}
+
+function montarTextoResumoFestaWhatsApp(festa, itensDaFesta) {
+    const assumidos = itensDaFesta.filter(i => i.filho_id !== null);
+    const pendentes = itensDaFesta.filter(i => i.filho_id === null);
+
+    const linhas = [
+        `🎉 *${festa.titulo} — TEMPLO DE UMBANDA VENTOS DE OYÁ*`,
+        `📅 *Data:* ${formatarDataPtBr(festa.data_festa)}`
+    ];
+
+    if (festa.observacao) {
+        linhas.push(`📌 *Recado:* ${festa.observacao}`);
+    }
+
+    linhas.push(`📊 *Resumo:* ${assumidos.length} assumido(s) de ${itensDaFesta.length} item(ns)`);
+    linhas.push('');
+    linhas.push('✅ *ITENS ASSUMIDOS:*');
+
+    if (assumidos.length === 0) {
+        linhas.push('_Nenhum item assumido até o momento._');
+    } else {
+        assumidos.forEach(item => {
+            const responsavel = item.filho_nome || 'Responsável confirmado';
+            const categoriaPrefixo = item.categoria ? `[${item.categoria}] ` : '';
+            linhas.push(`• ${categoriaPrefixo}${item.nome_item} — *${responsavel}*`);
+        });
+    }
+
+    linhas.push('');
+    linhas.push('⏳ *ITENS PENDENTES:*');
+
+    if (pendentes.length === 0) {
+        linhas.push('_Todos os itens já foram assumidos!_');
+    } else {
+        pendentes.forEach(item => {
+            const categoriaPrefixo = item.categoria ? `[${item.categoria}] ` : '';
+            linhas.push(`• ${categoriaPrefixo}${item.nome_item}`);
+        });
+    }
+
+    return linhas.join('\n');
+}
+
+export async function copiarResumoFestaWhatsApp(festaId) {
+    const festa = festasCache.find(f => String(f.id) === String(festaId));
+    if (!festa) {
+        mostrarToast("Festa não encontrada", "Atualize a lista para copiar o resumo da festa.", "erro");
+        return;
+    }
+
+    const itensDaFesta = itensFestasCache.filter(i => String(i.festa_id) === String(festa.id));
+    const textoResumo = montarTextoResumoFestaWhatsApp(festa, itensDaFesta);
+
+    try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(textoResumo);
+        } else {
+            const areaTemporaria = document.createElement('textarea');
+            areaTemporaria.value = textoResumo;
+            areaTemporaria.setAttribute('readonly', '');
+            areaTemporaria.style.position = 'fixed';
+            areaTemporaria.style.left = '-9999px';
+            document.body.appendChild(areaTemporaria);
+            areaTemporaria.select();
+            document.execCommand('copy');
+            document.body.removeChild(areaTemporaria);
+        }
+
+        mostrarToast("Resumo Copiado!", `A lista de "${festa.titulo}" está pronta para colar no WhatsApp.`);
+    } catch (erro) {
+        console.error('Erro ao copiar resumo da festa:', erro);
+        mostrarToast("Erro ao copiar", "Não foi possível copiar o resumo automaticamente.", "erro");
+    }
+}
+
+function sincronizarBotoesFiltroFestasFilho() {
+    const mapaBotoes = {
+        todos: 'btn-filtro-festas-todos',
+        disponiveis: 'btn-filtro-festas-disponiveis',
+        meus: 'btn-filtro-festas-meus'
+    };
+
+    Object.entries(mapaBotoes).forEach(([chave, idBotao]) => {
+        const btn = document.getElementById(idBotao);
+        if (!btn) return;
+        btn.classList.toggle('ativo', filtroAtualFestasFilho === chave);
+    });
+}
+
+export function filtroFestasFilho(modo) {
+    if (!['todos', 'disponiveis', 'meus'].includes(modo)) return;
+    filtroAtualFestasFilho = modo;
+    sincronizarBotoesFiltroFestasFilho();
+    renderizarFestasFilho(festasCache, itensFestasCache);
+}
 
 const inputDataFesta = document.getElementById('festa-data');
 if (inputDataFesta) inputDataFesta.value = dataHoje;
@@ -39,6 +179,7 @@ function inicializarInterfacePorCargo() {
             navAdmin?.classList.add('hidden');
             secFilho?.classList.remove('hidden');
             secAdmin?.classList.add('hidden');
+            sincronizarBotoesFiltroFestasFilho();
             if (subtituloCargo) subtituloCargo.innerText = 'Portal da Corrente';
             if (labelAlternar) labelAlternar.innerText = 'Gestão Admin';
         }
@@ -47,6 +188,7 @@ function inicializarInterfacePorCargo() {
         navAdmin?.classList.add('hidden');
         secFilho?.classList.remove('hidden');
         secAdmin?.classList.add('hidden');
+        sincronizarBotoesFiltroFestasFilho();
         if (subtituloCargo) subtituloCargo.innerText = 'Portal da Corrente';
     }
 }
@@ -56,6 +198,9 @@ export function alternarModoVisaoFestas() {
     modoVisaoAtual = modoVisaoAtual === 'admin' ? 'filho' : 'admin';
     inicializarInterfacePorCargo();
     carregarFestas();
+    if (modoVisaoAtual === 'admin') {
+        inicializarBadgesAdmin();
+    }
 }
 
 // =========================================================================
@@ -72,33 +217,47 @@ function iconeCategoriaFesta(cat) {
 
 export async function carregarFestas() {
     if (!state.usuarioLogado) return;
-
-    const [resFestas, resItens] = await Promise.all([
-        supabase.from('festas').select('*').gte('data_festa', dataHoje).order('data_festa', { ascending: true }),
-        supabase.from('festa_itens').select('*').order('created_at', { ascending: true })
-    ]);
-
-    const festas = resFestas.data || [];
-    const itens = resItens.data || [];
-
-    // Atualiza o badge de itens disponíveis na barra do Filho
-    const idsFestasAtivas = festas.map(f => f.id);
-    const itensDisponiveisCount = itens.filter(i => idsFestasAtivas.includes(i.festa_id) && !i.filho_id).length;
-    const badgeFilho = document.getElementById('badge-festas-filho');
-    if (badgeFilho) {
-        if (itensDisponiveisCount > 0) {
-            badgeFilho.innerText = itensDisponiveisCount;
-            badgeFilho.classList.remove('hidden');
-        } else {
-            badgeFilho.classList.add('hidden');
-        }
+    if (atualizacaoFestasEmAndamento) {
+        precisaNovaAtualizacaoFestas = true;
+        return;
     }
 
-    renderizarFestasFilho(festas, itens);
+    atualizacaoFestasEmAndamento = true;
 
-    if (state.usuarioLogado.is_admin) {
-        atualizarSelectFestasAdmin(festas);
-        renderizarFestasAdmin(festas, itens);
+    try {
+        const [resFestas, resItens] = await Promise.all([
+            supabase.from('festas').select('*').gte('data_festa', dataHoje).order('data_festa', { ascending: true }),
+            supabase.from('festa_itens').select('*').order('created_at', { ascending: true })
+        ]);
+
+        festasCache = resFestas.data || [];
+        itensFestasCache = resItens.data || [];
+
+        // Atualiza o badge de itens disponíveis na barra do Filho
+        const idsFestasAtivas = festasCache.map(f => f.id);
+        const itensDisponiveisCount = itensFestasCache.filter(i => idsFestasAtivas.includes(i.festa_id) && !i.filho_id).length;
+        const badgeFilho = document.getElementById('badge-festas-filho');
+        if (badgeFilho) {
+            if (itensDisponiveisCount > 0) {
+                badgeFilho.innerText = itensDisponiveisCount;
+                badgeFilho.classList.remove('hidden');
+            } else {
+                badgeFilho.classList.add('hidden');
+            }
+        }
+
+        renderizarFestasFilho(festasCache, itensFestasCache);
+
+        if (state.usuarioLogado.is_admin) {
+            atualizarSelectFestasAdmin(festasCache);
+            renderizarFestasAdmin(festasCache, itensFestasCache);
+        }
+    } finally {
+        atualizacaoFestasEmAndamento = false;
+        if (precisaNovaAtualizacaoFestas) {
+            precisaNovaAtualizacaoFestas = false;
+            agendarAtualizacaoFestas(50);
+        }
     }
 }
 
@@ -114,7 +273,7 @@ function atualizarSelectFestasAdmin(festas) {
 
     select.innerHTML = festas.map(f => {
         const [ano, mes, dia] = f.data_festa.split('-');
-        return `<option value="${f.id}">🎉 ${f.titulo} (${dia}/${mes}/${ano})</option>`;
+        return `<option value="${f.id}">🎉 ${escaparAtributoHtml(f.titulo)} (${dia}/${mes}/${ano})</option>`;
     }).join('');
 
     if (valorAtual && festas.some(f => String(f.id) === String(valorAtual))) {
@@ -125,6 +284,32 @@ function atualizarSelectFestasAdmin(festas) {
 // =========================================================================
 // 3. RENDERIZAR VISÃO DO FILHO ("QUEM LEVA O QUÊ")
 // =========================================================================
+function filtrarItensParaFilho(itensDaFesta) {
+    const userId = state.usuarioLogado?.id;
+
+    if (filtroAtualFestasFilho === 'disponiveis') {
+        return itensDaFesta.filter(item => !item.filho_id);
+    }
+    if (filtroAtualFestasFilho === 'meus') {
+        if (!userId) return [];
+        return itensDaFesta.filter(item => String(item.filho_id) === String(userId));
+    }
+    return itensDaFesta;
+}
+
+function mensagemListaVaziaFiltroFilho(totalItensDaFesta) {
+    if (totalItensDaFesta === 0) {
+        return 'A direção ainda está a cadastrar os itens desta festa.';
+    }
+    if (filtroAtualFestasFilho === 'disponiveis') {
+        return 'Todos os itens desta festa já foram assumidos pela corrente.';
+    }
+    if (filtroAtualFestasFilho === 'meus') {
+        return 'Você ainda não assumiu nenhum item desta festa.';
+    }
+    return 'Nenhum item encontrado com o filtro selecionado.';
+}
+
 function renderizarFestasFilho(festas, todosItens) {
     const container = document.getElementById('container-festas-filho');
     if (!container) return;
@@ -146,18 +331,18 @@ function renderizarFestasFilho(festas, todosItens) {
         const assumidos = itensDaFesta.filter(i => i.filho_id !== null).length;
         const percentagem = totalItens > 0 ? Math.round((assumidos / totalItens) * 100) : 0;
 
-        // Agrupar itens por categoria
-        const categorias = [...new Set(itensDaFesta.map(i => i.categoria || 'Outros'))];
+        const itensVisiveis = filtrarItensParaFilho(itensDaFesta);
+        const categorias = [...new Set(itensVisiveis.map(i => i.categoria || 'Outros'))];
 
-        const htmlCategorias = itensDaFesta.length === 0
-            ? `<p class="text-xs text-slate-400 italic py-6 text-center">A direção ainda está a cadastrar os itens desta festa.</p>`
+        const htmlCategorias = itensVisiveis.length === 0
+            ? `<p class="text-xs text-slate-400 italic py-6 text-center">${mensagemListaVaziaFiltroFilho(totalItens)}</p>`
             : categorias.map(cat => {
-                const itensCat = itensDaFesta.filter(i => (i.categoria || 'Outros') === cat);
+                const itensCat = itensVisiveis.filter(i => (i.categoria || 'Outros') === cat);
                 return `
                     <div class="space-y-3">
                         <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#8E2638] flex items-center gap-2 border-b border-[#8E2638]/10 pb-2">
                             <i class="fa-solid ${iconeCategoriaFesta(cat)}"></i>
-                            <span>${cat}</span>
+                            <span>${escaparAtributoHtml(cat)}</span>
                             <span class="text-[10px] text-slate-400 font-bold">(${itensCat.length})</span>
                         </h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -180,10 +365,10 @@ function renderizarFestasFilho(festas, todosItens) {
                         </div>
                         <div>
                             <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Lista Oficial da Casa</span>
-                            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${festa.titulo}</h3>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${escaparAtributoHtml(festa.titulo)}</h3>
                             ${festa.observacao ? `
                                 <p class="text-xs text-slate-600 font-medium mt-1 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-bullhorn text-[#8E2638]"></i> ${festa.observacao}
+                                    <i class="fa-solid fa-bullhorn text-[#8E2638]"></i> ${escaparAtributoHtml(festa.observacao)}
                                 </p>
                             ` : ''}
                         </div>
@@ -214,12 +399,14 @@ function renderizarItemSlotFilho(item) {
     const user = state.usuarioLogado;
     const estaLivre = !item.filho_id;
     const ehMeu = user && String(item.filho_id) === String(user.id);
+    const nomeItemEscapado = escaparAtributoHtml(item.nome_item);
+    const filhoNomeEscapado = escaparAtributoHtml(item.filho_nome);
 
     if (estaLivre) {
         return `
             <div class="item-festa-card item-festa-disponivel flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-sm font-extrabold text-slate-900 truncate">${item.nome_item}</p>
+                    <p class="text-sm font-extrabold text-slate-900 truncate">${nomeItemEscapado}</p>
                     <span class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
                         <i class="fa-regular fa-circle mr-1"></i>Disponível para escolher
                     </span>
@@ -236,7 +423,7 @@ function renderizarItemSlotFilho(item) {
         return `
             <div class="item-festa-card item-festa-meu flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-sm font-black text-slate-900 truncate">${item.nome_item}</p>
+                    <p class="text-sm font-black text-slate-900 truncate">${nomeItemEscapado}</p>
                     <span class="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#8E2638] uppercase tracking-wider">
                         <i class="fa-solid fa-circle-check"></i> Marcado com o seu nome
                     </span>
@@ -251,9 +438,9 @@ function renderizarItemSlotFilho(item) {
     return `
         <div class="item-festa-card item-festa-ocupado flex items-center justify-between gap-3 opacity-85">
             <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-600 line-through truncate">${item.nome_item}</p>
+                <p class="text-sm font-bold text-slate-600 line-through truncate">${nomeItemEscapado}</p>
                 <span class="text-[11px] font-extrabold text-[#2b677a] capitalize flex items-center gap-1 mt-0.5">
-                    <i class="fa-solid fa-user-check text-[10px]"></i> ${item.filho_nome} vai levar
+                    <i class="fa-solid fa-user-check text-[10px]"></i> ${filhoNomeEscapado} vai levar
                 </span>
             </div>
             <span class="bg-[#A9D8E8]/35 text-[#1e4e5f] text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-lg shrink-0">
@@ -286,6 +473,8 @@ function renderizarFestasAdmin(festas, todosItens) {
         const total = itensDaFesta.length;
         const assumidos = itensDaFesta.filter(i => i.filho_id !== null).length;
         const percentagem = total > 0 ? Math.round((assumidos / total) * 100) : 0;
+        const tituloEscapado = escaparAtributoHtml(festa.titulo);
+        const obsEscapada = escaparAtributoHtml(festa.observacao || '');
 
         return `
             <div class="pro-card p-6 sm:p-8 relative overflow-hidden space-y-6">
@@ -301,14 +490,47 @@ function renderizarFestasAdmin(festas, todosItens) {
                                 ${assumidos} de ${total} itens assumidos (${percentagem}%)
                             </span>
                         </div>
-                        <h4 class="text-xl font-extrabold text-slate-900 mt-1.5">${festa.titulo}</h4>
-                        ${festa.observacao ? `<p class="text-xs text-slate-500 font-medium mt-0.5">${festa.observacao}</p>` : ''}
+                        <h4 class="text-xl font-extrabold text-slate-900 mt-1.5">${tituloEscapado}</h4>
+                        ${festa.observacao ? `<p class="text-xs text-slate-500 font-medium mt-0.5">${obsEscapada}</p>` : ''}
                     </div>
 
-                    <button onclick="apagarFestaAdmin('${festa.id}')" type="button" class="bg-[#8E2638]/10 hover:bg-[#8E2638] text-[#8E2638] hover:text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-2 w-fit shrink-0">
-                        <i class="fa-solid fa-trash-can"></i>
-                        <span>Excluir Festa</span>
-                    </button>
+                    <div class="flex items-center gap-2 w-fit shrink-0">
+                        <button onclick="copiarResumoFestaWhatsApp('${festa.id}')" type="button" class="bg-[#F5F0E8] hover:bg-[#A9D8E8]/35 text-[#8E2638] border border-[#8E2638]/25 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-brands fa-whatsapp text-sm"></i>
+                            <span>Copiar WhatsApp</span>
+                        </button>
+
+                        <button onclick="apagarFestaAdmin('${festa.id}')" type="button" class="bg-[#8E2638]/10 hover:bg-[#8E2638] text-[#8E2638] hover:text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Excluir Festa</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- EDIÇÃO RÁPIDA DE TÍTULO, DATA E RECADO (PRESERVA ITENS ASSUMIDOS) -->
+                <div class="bg-[#F5F0E8]/75 p-4 rounded-2xl border border-[#8E2638]/15 space-y-3">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#8E2638] block">
+                        <i class="fa-solid fa-pen-to-square mr-1"></i>Editar Dados da Festa (Preserva Itens Assumidos):
+                    </span>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="sm:col-span-5">
+                            <label for="edit-festa-titulo-${festa.id}" class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Nome da Festa / Obrigação:</label>
+                            <input type="text" id="edit-festa-titulo-${festa.id}" value="${tituloEscapado}" required class="w-full bg-white border border-[#8E2638]/20 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#8E2638]">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label for="edit-festa-data-${festa.id}" class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Data do Evento:</label>
+                            <input type="date" id="edit-festa-data-${festa.id}" value="${escaparAtributoHtml(festa.data_festa)}" required class="w-full bg-white border border-[#8E2638]/20 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#8E2638]">
+                        </div>
+                        <div class="sm:col-span-4 flex items-end gap-2">
+                            <div class="flex-grow min-w-0">
+                                <label for="edit-festa-obs-${festa.id}" class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Recado / Orientação:</label>
+                                <input type="text" id="edit-festa-obs-${festa.id}" value="${obsEscapada}" placeholder="Opcional" class="w-full bg-white border border-[#8E2638]/20 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#8E2638]">
+                            </div>
+                            <button onclick="editarFestaAdmin('${festa.id}')" type="button" class="bg-[#8E2638] hover:bg-[#681927] text-white font-extrabold text-xs py-2 px-3.5 rounded-xl transition h-[34px] shadow-sm shrink-0">
+                                Salvar
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 ${itensDaFesta.length === 0 ? `
@@ -318,11 +540,11 @@ function renderizarFestasAdmin(festas, todosItens) {
                         ${itensDaFesta.map(item => `
                             <div class="p-3.5 rounded-2xl border ${item.filho_id ? 'bg-[#A9D8E8]/20 border-[#A9D8E8]' : 'bg-[#F5F0E8]/60 border-[#8E2638]/15'} flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 block">${item.categoria || 'Item'}</span>
-                                    <p class="text-xs font-extrabold text-slate-900 truncate">${item.nome_item}</p>
+                                    <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 block">${escaparAtributoHtml(item.categoria || 'Item')}</span>
+                                    <p class="text-xs font-extrabold text-slate-900 truncate">${escaparAtributoHtml(item.nome_item)}</p>
                                     ${item.filho_id ? `
                                         <p class="text-[11px] font-extrabold text-[#1e4e5f] capitalize mt-1">
-                                            <i class="fa-solid fa-check mr-1"></i>${item.filho_nome}
+                                            <i class="fa-solid fa-check mr-1"></i>${escaparAtributoHtml(item.filho_nome)}
                                         </p>
                                     ` : `
                                         <p class="text-[10px] font-semibold text-amber-700 mt-1">
@@ -353,7 +575,10 @@ function renderizarFestasAdmin(festas, todosItens) {
 // 5. AÇÕES DO FILHO E DO ADMIN NO SUPABASE
 // =========================================================================
 export async function assumirItemFesta(itemId) {
-    if (!state.usuarioLogado) return;
+    if (!state.usuarioLogado) {
+        mostrarToast("Sessão necessária", "Entre na sua conta para assumir um item da lista.", "erro");
+        return;
+    }
 
     const { error } = await supabase
         .from('festa_itens')
@@ -367,7 +592,7 @@ export async function assumirItemFesta(itemId) {
         mostrarToast("Item Confirmado!", "O item ficou registado com o seu nome na lista da festa.");
         carregarFestas();
     } else {
-        alert("Erro ao assumir este item da lista.");
+        mostrarToast("Erro ao assumir item", error.message || "Não foi possível vincular o item ao seu nome.", "erro");
     }
 }
 
@@ -384,7 +609,7 @@ export async function desmarcarItemFesta(itemId) {
         mostrarToast("Vaga Liberada", "O item voltou a ficar disponível na lista da festa.");
         carregarFestas();
     } else {
-        alert("Erro ao desmarcar item.");
+        mostrarToast("Erro ao desmarcar item", error.message || "Não foi possível libertar este item.", "erro");
     }
 }
 
@@ -395,7 +620,10 @@ export async function criarFestaAdmin(event) {
     const obs = document.getElementById('festa-obs').value.trim();
     const btn = document.getElementById('btn-criar-festa');
 
-    if (!titulo || !dataFesta) return;
+    if (!titulo || !dataFesta) {
+        mostrarToast("Campos obrigatórios", "Informe o nome da festa e a data do evento.", "erro");
+        return;
+    }
     if (btn) btn.disabled = true;
 
     const { error } = await supabase.from('festas').insert([{
@@ -412,7 +640,34 @@ export async function criarFestaAdmin(event) {
         document.getElementById('festa-obs').value = '';
         carregarFestas();
     } else {
-        alert("Erro ao criar festa.");
+        mostrarToast("Erro ao criar festa", error.message || "Não foi possível gravar a festa no portal.", "erro");
+    }
+}
+
+export async function editarFestaAdmin(festaId) {
+    const novoTitulo = document.getElementById(`edit-festa-titulo-${festaId}`)?.value.trim() || '';
+    const novaData = document.getElementById(`edit-festa-data-${festaId}`)?.value || '';
+    const novaObs = document.getElementById(`edit-festa-obs-${festaId}`)?.value.trim() || null;
+
+    if (!novoTitulo || !novaData) {
+        mostrarToast("Campos obrigatórios", "Informe o nome da festa e a data do evento antes de salvar.", "erro");
+        return;
+    }
+
+    const { error } = await supabase
+        .from('festas')
+        .update({
+            titulo: novoTitulo,
+            data_festa: novaData,
+            observacao: novaObs
+        })
+        .eq('id', festaId);
+
+    if (!error) {
+        mostrarToast("Festa Atualizada!", `Os dados de "${novoTitulo}" foram salvos mantendo os itens já assumidos.`);
+        carregarFestas();
+    } else {
+        mostrarToast("Erro ao atualizar festa", error.message || "Não foi possível guardar as alterações da festa.", "erro");
     }
 }
 
@@ -425,7 +680,11 @@ export async function adicionarItemFestaAdmin(event) {
     const btn = document.getElementById('btn-add-item-festa');
 
     if (!festaId) {
-        alert("Crie ou selecione primeiro uma festa no Passo 1.");
+        mostrarToast("Festa não selecionada", "Crie ou selecione primeiro uma festa no Passo 1.", "erro");
+        return;
+    }
+    if (!nomeItem) {
+        mostrarToast("Descrição obrigatória", "Informe a descrição do item antes de adicionar.", "erro");
         return;
     }
 
@@ -452,7 +711,7 @@ export async function adicionarItemFestaAdmin(event) {
         document.getElementById('item-festa-qtd').value = '1';
         carregarFestas();
     } else {
-        alert("Erro ao adicionar itens na festa.");
+        mostrarToast("Erro ao adicionar itens", error.message || "Não foi possível gravar os itens na festa.", "erro");
     }
 }
 
@@ -477,46 +736,80 @@ export async function apagarFestaAdmin(festaId) {
 // =========================================================================
 // 6. BADGES COMPLEMENTARES E TEMPO REAL
 // =========================================================================
-async function atualizarBadgesAdmin() {
+function setBadgeAdmin(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const qtd = Number(count) || 0;
+    el.innerText = qtd;
+    el.classList.toggle('hidden', qtd <= 0);
+}
+
+async function atualizarBadgeAdminPorTabela(tabela) {
     if (!state.usuarioLogado || !state.usuarioLogado.is_admin) return;
 
-    const [resOracao, resDoacoes, resComps] = await Promise.all([
-        supabase.from('pedidos_oracao').select('id', { count: 'exact', head: true }),
-        supabase.from('doacoes_registros').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
-        supabase.from('comprovantes').select('id', { count: 'exact', head: true })
-    ]);
+    if (tabela === 'pedidos_oracao') {
+        const { count, error } = await supabase
+            .from('pedidos_oracao')
+            .select('id', { count: 'exact', head: true });
+        if (!error) setBadgeAdmin('badge-oracao-admin', count);
+    } else if (tabela === 'doacoes') {
+        const { count, error } = await supabase
+            .from('doacoes')
+            .select('id', { count: 'exact', head: true })
+            .eq('status', 'pendente');
+        if (!error) setBadgeAdmin('badge-doacoes-admin', count);
+    } else if (tabela === 'comprovantes') {
+        const { count, error } = await supabase
+            .from('comprovantes')
+            .select('id', { count: 'exact', head: true });
+        if (!error) setBadgeAdmin('badge-comprovantes-menu', count);
+    }
+}
 
-    const setBadge = (id, count) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.innerText = count || 0;
-        el.classList.toggle('hidden', !(count > 0));
-    };
+function agendarBadgeAdmin(tabela, esperaMs = 200) {
+    if (timersBadgesAdmin[tabela]) {
+        clearTimeout(timersBadgesAdmin[tabela]);
+    }
+    timersBadgesAdmin[tabela] = setTimeout(() => {
+        delete timersBadgesAdmin[tabela];
+        atualizarBadgeAdminPorTabela(tabela);
+    }, esperaMs);
+}
 
-    setBadge('badge-oracao-admin', resOracao.count);
-    setBadge('badge-doacoes-admin', resDoacoes.count);
-    setBadge('badge-comprovantes-menu', resComps.count);
+function inicializarBadgesAdmin() {
+    if (!state.usuarioLogado || !state.usuarioLogado.is_admin) return;
+    atualizarBadgeAdminPorTabela('pedidos_oracao');
+    atualizarBadgeAdminPorTabela('doacoes');
+    atualizarBadgeAdminPorTabela('comprovantes');
 }
 
 supabase.channel('festas-listas-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'festas' }, () => carregarFestas())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'festa_itens' }, () => carregarFestas())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'festas' }, () => agendarAtualizacaoFestas(200))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'festa_itens' }, () => agendarAtualizacaoFestas(200))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_oracao' }, () => agendarBadgeAdmin('pedidos_oracao'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'doacoes' }, () => agendarBadgeAdmin('doacoes'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comprovantes' }, () => agendarBadgeAdmin('comprovantes'))
     .subscribe();
 
 // Expor funções para os botões do HTML
 Object.assign(window, {
     realizarLogout: realizarLogoutGlobal,
     alternarModoVisaoFestas,
+    filtroFestasFilho,
     assumirItemFesta,
     desmarcarItemFesta,
     criarFestaAdmin,
+    editarFestaAdmin,
     adicionarItemFestaAdmin,
     apagarItemFestaAdmin,
-    apagarFestaAdmin
+    apagarFestaAdmin,
+    copiarResumoFestaWhatsApp
 });
+
+inicializarControleAnimacoesVisibilidade();
 
 if (usuarioAtivo) {
     inicializarInterfacePorCargo();
     carregarFestas();
-    atualizarBadgesAdmin();
+    inicializarBadgesAdmin();
 }

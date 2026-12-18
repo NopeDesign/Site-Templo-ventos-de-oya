@@ -1,0 +1,334 @@
+:where(*, *::before, *::after) { box-sizing: border-box; }
+
+.checklist-body {
+    margin: 0;
+    min-height: 100vh;
+    color: #1e293b;
+}
+
+.toast-container {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background-color: rgba(245, 240, 232, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(142, 38, 56, 0.14);
+}
+
+.topbar-inner {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 0.875rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.marca-grupo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.logo-moldura {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    overflow: hidden;
+    border: 1px solid rgba(142, 38, 56, 0.25);
+}
+
+.logo-templo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
+}
+
+.eyebrow {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--cor-oya-grena, #8E2638);
+}
+
+.titulo-pagina,
+.card-titulo {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.card-subtitulo {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.acoes-topo {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.link-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    padding: 0.5rem 0.95rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.btn-sair {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(142, 38, 56, 0.22);
+    background-color: #ffffff;
+    color: var(--cor-oya-grena, #8E2638);
+    cursor: pointer;
+}
+
+.conteudo-principal {
+    position: relative;
+    z-index: 10;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.barra-controle,
+.card-novo-item,
+.card-fase {
+    background-color: #ffffff;
+    border: 1px solid rgba(142, 38, 56, 0.14);
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    box-shadow: 0 12px 28px -18px rgba(142, 38, 56, 0.25);
+}
+
+.barra-controle {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: end;
+}
+
+.controle-data {
+    display: flex;
+    flex-direction: column;
+}
+
+.progresso-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.progresso-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+}
+
+.progresso-label {
+    font-weight: 700;
+    color: #475569;
+}
+
+.progresso-valor {
+    font-weight: 800;
+    color: var(--cor-oya-grena, #8E2638);
+}
+
+.progresso-trilha {
+    width: 100%;
+    height: 0.7rem;
+    background-color: #F5F0E8;
+    border-radius: 9999px;
+    overflow: hidden;
+    border: 1px solid rgba(142, 38, 56, 0.15);
+}
+
+.progresso-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #8E2638, #A9D8E8);
+    transition: width 0.25s ease;
+}
+
+.btn-primario,
+.btn-secundario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.78rem 1.15rem;
+    border-radius: 0.875rem;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-primario {
+    background-color: var(--cor-oya-grena, #8E2638);
+    color: #ffffff;
+    border: 0;
+}
+
+.btn-secundario {
+    background-color: #F5F0E8;
+    color: var(--cor-oya-grena, #8E2638);
+    border: 1px solid rgba(142, 38, 56, 0.24);
+}
+
+.form-inline {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+}
+
+.fases-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.fase-cabecalho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(142, 38, 56, 0.1);
+}
+
+.badge-contagem {
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 0.3rem 0.75rem;
+    border-radius: 9999px;
+    background-color: rgba(169, 216, 232, 0.45);
+    color: #0f172a;
+}
+
+.lista-itens {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.check-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 0.95rem;
+    border: 1px solid rgba(142, 38, 56, 0.14);
+    background-color: #fcfbf9;
+}
+
+.check-item.concluido {
+    background-color: rgba(169, 216, 232, 0.2);
+    border-color: rgba(142, 38, 56, 0.2);
+}
+
+.check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex: 1;
+    cursor: pointer;
+}
+
+.check-input {
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: 0.1rem;
+    accent-color: #8E2638;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.check-texto {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+}
+
+.check-item.concluido .check-texto {
+    text-decoration: line-through;
+    color: #64748b;
+}
+
+.check-meta {
+    display: block;
+    font-size: 0.72rem;
+    color: #64748b;
+    margin-top: 0.15rem;
+}
+
+.btn-remover-item {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.6rem;
+    border: 0;
+    background-color: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.btn-remover-item:hover {
+    background-color: rgba(142, 38, 56, 0.1);
+    color: #8E2638;
+}
+
+.estado-vazio {
+    margin: 0;
+    padding: 1.25rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+@media (max-width: 900px) {
+    .barra-controle,
+    .form-inline,
+    .fases-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progresso-fill {
+        transition: none;
+    }
+}

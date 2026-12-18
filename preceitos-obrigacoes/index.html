@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preceitos &amp; Obrigações | Templo de Umbanda Ventos de Oyá</title>
+    <meta name="theme-color" content="#8E2638">
+    <link rel="icon" type="image/png" href="../shared/logo.png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/global.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="preceitos-body">
+    <div class="textura-linho" aria-hidden="true"></div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="marca-grupo">
+                <div class="logo-moldura">
+                    <img src="../shared/logo.png" alt="Ventos de Oyá" class="logo-templo">
+                </div>
+                <div>
+                    <span class="eyebrow">Portal da Corrente</span>
+                    <h1 class="titulo-pagina">Preceitos &amp; Obrigações</h1>
+                </div>
+            </div>
+
+            <nav class="acoes-topo" aria-label="Navegação do módulo">
+                <a href="../painel-filho/index.html" class="btn-editorial-outline link-voltar">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    <span>Voltar ao Painel</span>
+                </a>
+                <button type="button" id="btn-sair" class="btn-sair" aria-label="Sair da sessão">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="conteudo-principal">
+        <section class="resumo-grid" aria-label="Resumo de preceitos ativos">
+            <article class="metrica-card">
+                <span class="metrica-label">Preceitos Ativos</span>
+                <strong id="kpi-ativos" class="metrica-valor">0</strong>
+            </article>
+            <article class="metrica-card">
+                <span class="metrica-label">Sem Álcool</span>
+                <strong id="kpi-alcool" class="metrica-valor">0</strong>
+            </article>
+            <article class="metrica-card">
+                <span class="metrica-label">Sem Carne Vermelha</span>
+                <strong id="kpi-carne" class="metrica-valor">0</strong>
+            </article>
+            <article class="metrica-card">
+                <span class="metrica-label">Em Resguardo</span>
+                <strong id="kpi-resguardo" class="metrica-valor">0</strong>
+            </article>
+        </section>
+
+        <div class="layout-grid">
+            <section class="card-form" aria-labelledby="titulo-form-preceito">
+                <div class="card-cabecalho">
+                    <span class="eyebrow">Calendário Pessoal</span>
+                    <h2 id="titulo-form-preceito" class="card-titulo">Registrar Preceito</h2>
+                </div>
+
+                <form id="form-preceito" class="formulario-preceito">
+                    <div class="campo-grupo">
+                        <label for="preceito-titulo" class="label-grande">Motivo / Obrigação</label>
+                        <input type="text" id="preceito-titulo" required maxlength="120" class="input-grande" placeholder="Ex.: Troca de guia de Oyá, Batismo, Gira de Esquerda">
+                    </div>
+
+                    <div class="linha-dupla">
+                        <div class="campo-grupo">
+                            <label for="preceito-tipo" class="label-grande">Ocasião</label>
+                            <select id="preceito-tipo" class="input-grande">
+                                <option value="gira">Gira específica</option>
+                                <option value="batismo">Antes de batismo</option>
+                                <option value="feitura">Feitura / Camarinha</option>
+                                <option value="troca-guia">Troca de guia</option>
+                                <option value="outro">Outro preceito</option>
+                            </select>
+                        </div>
+
+                        <div class="campo-grupo">
+                            <label for="preceito-inicio" class="label-grande">Data de início</label>
+                            <input type="date" id="preceito-inicio" required class="input-grande">
+                        </div>
+                    </div>
+
+                    <div class="campo-grupo">
+                        <label for="preceito-fim" class="label-grande">Término do preceito</label>
+                        <input type="date" id="preceito-fim" required class="input-grande">
+                    </div>
+
+                    <fieldset class="resguardos-box">
+                        <legend class="resguardos-legenda">Lembretes de resguardo</legend>
+                        <label class="check-item">
+                            <input type="checkbox" id="check-alcool" checked>
+                            <span>Sem álcool</span>
+                        </label>
+                        <label class="check-item">
+                            <input type="checkbox" id="check-carne" checked>
+                            <span>Sem carne vermelha</span>
+                        </label>
+                        <label class="check-item">
+                            <input type="checkbox" id="check-resguardo" checked>
+                            <span>Resguardo (evitar excessos / recolhimento)</span>
+                        </label>
+                    </fieldset>
+
+                    <div class="campo-grupo">
+                        <label for="preceito-obs" class="label-grande">Observações pessoais</label>
+                        <textarea id="preceito-obs" rows="3" maxlength="400" class="input-grande textarea-obs" placeholder="Banhos indicados, orientações da direção ou detalhes do período..."></textarea>
+                    </div>
+
+                    <button type="submit" id="btn-salvar-preceito" class="btn-custom btn-primario">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Salvar no Meu Calendário</span>
+                    </button>
+                </form>
+            </section>
+
+            <section class="card-lista" aria-labelledby="titulo-lista-preceitos">
+                <div class="lista-cabecalho">
+                    <div>
+                        <span class="eyebrow">Acompanhamento</span>
+                        <h2 id="titulo-lista-preceitos" class="card-titulo">Meus Preceitos</h2>
+                    </div>
+
+                    <div class="filtros-grupo" role="group" aria-label="Filtrar preceitos">
+                        <button type="button" class="filtro-btn ativo" data-filtro="todos">Todos</button>
+                        <button type="button" class="filtro-btn" data-filtro="ativos">Ativos</button>
+                        <button type="button" class="filtro-btn" data-filtro="concluidos">Concluídos</button>
+                    </div>
+                </div>
+
+                <div id="lista-preceitos" class="lista-itens">
+                    <p class="estado-vazio">A carregar preceitos...</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

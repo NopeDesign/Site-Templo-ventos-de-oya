@@ -55,12 +55,22 @@
 
                 <!-- Ações Globais da Direção -->
                 <div class="flex items-center gap-2.5">
+                    <button onclick="gerarResumoSemanalWhatsApp()" id="btn-resumo-whatsapp" type="button" class="bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-brands fa-whatsapp text-emerald-600 text-sm" aria-hidden="true"></i>
+                        <span class="hidden sm:inline">Resumo WhatsApp</span>
+                    </button>
+
+                    <a href="../historico-presencas/index.html" class="bg-white hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-clock-rotate-left text-[#8E2638]" aria-hidden="true"></i>
+                        <span class="hidden sm:inline">Histórico</span>
+                    </a>
+
                     <a href="../painel-filho/index.html" class="bg-white hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
                         <i class="fa-regular fa-eye text-[#8E2638]"></i>
                         <span class="hidden sm:inline">Visão do Filho</span>
                     </a>
 
-                    <button onclick="realizarLogout()" id="btn-logout-header" class="btn-editorial-outline flex items-center gap-2">
+                    <button onclick="realizarLogout()" id="btn-logout-header" type="button" class="btn-editorial-outline flex items-center gap-2">
                         <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
                         <span class="hidden sm:inline">Encerrar Sessão</span>
                     </button>
@@ -109,6 +119,10 @@
                     <a href="../agendar-gira/index.html" class="nav-pilula-ativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
+                    </a>
+                    <a href="../historico-presencas/index.html" class="nav-pilula-inativa shrink-0">
+                        <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                        <span>Histórico Presenças</span>
                     </a>
                     <a href="../ponto-irradiacao/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-solid fa-hands-praying text-xs"></i>

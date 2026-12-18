@@ -8,6 +8,50 @@ const usuarioAtivo = exigirSessao(false);
 let filhosCacheLocal = [];
 let fichasCacheLocal = [];
 let filhoIdFichaAtual = null;
+let filtroStatusFichasAdmin = 'todas';
+const estadosCanvasAssinatura = {};
+
+function sincronizarEstadoVisibilidadeAnimacoes() {
+    if (!document.body) return;
+    document.body.classList.toggle('aba-oculta', Boolean(document.hidden));
+}
+
+function inicializarControleAnimacoesVisibilidade() {
+    sincronizarEstadoVisibilidadeAnimacoes();
+    document.addEventListener('visibilitychange', sincronizarEstadoVisibilidadeAnimacoes);
+}
+
+function boolParaSimNao(valor) {
+    return Boolean(valor) ? 'sim' : 'nao';
+}
+
+function simNaoParaBool(valor) {
+    return String(valor ?? '').toLowerCase() === 'sim';
+}
+
+function escaparHtml(texto) {
+    return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function sincronizarBotoesFiltroFichasAdmin() {
+    const mapa = {
+        todas: 'btn-filtro-fichas-todas',
+        assinadas: 'btn-filtro-fichas-assinadas',
+        liberadas: 'btn-filtro-fichas-liberadas',
+        pendentes: 'btn-filtro-fichas-pendentes'
+    };
+
+    Object.entries(mapa).forEach(([chave, idBotao]) => {
+        const btn = document.getElementById(idBotao);
+        if (!btn) return;
+        btn.classList.toggle('ativo', filtroStatusFichasAdmin === chave);
+    });
+}
 
 // =========================================================================
 // 1. INICIALIZAÇÃO POR CARGO (ADMIN VS FILHO)
@@ -30,6 +74,7 @@ function inicializarInterface() {
         secStatusFilho?.classList.add('hidden');
         if (linkVoltar) linkVoltar.href = '../agendar-gira/index.html';
         if (subtituloCargo) subtituloCargo.innerText = 'Direção Espiritual';
+        sincronizarBotoesFiltroFichasAdmin();
         configurarPermissoesAssinaturaCanvas(true);
         carregarFichasAdmin();
     } else {
@@ -116,6 +161,68 @@ export async function carregarFichasAdmin() {
     filtrarFichasAdmin();
 }
 
+function obterStatusFicha(ficha) {
+    const estaLiberada = Boolean(ficha && ficha.liberada_para_preencher === true);
+    const jaAssinou = Boolean(ficha && ficha.assinatura_medium_base64);
+
+    if (estaLiberada) return 'liberadas';
+    if (jaAssinou) return 'assinadas';
+    return 'pendentes';
+}
+
+export function filtroFichasAdmin(status) {
+    if (!['todas', 'assinadas', 'liberadas', 'pendentes'].includes(status)) return;
+    filtroStatusFichasAdmin = status;
+    sincronizarBotoesFiltroFichasAdmin();
+    filtrarFichasAdmin();
+}
+
+function renderizarResumoSaudeAdmin(ficha) {
+    if (!ficha) return '';
+
+    const usaMedicacao = Boolean(ficha.usa_medicacao);
+    const detalheMedicacao = (ficha.quais_medicacoes || '').trim();
+    const detalheLimitacao = (ficha.limitacao_fisica || '').trim();
+    const temLimitacao = Boolean(detalheLimitacao);
+
+    if (!usaMedicacao && !temLimitacao) return '';
+
+    const alertas = [];
+
+    if (usaMedicacao) {
+        alertas.push(`
+            <div class="flex items-start gap-2 text-xs text-amber-900">
+                <i class="fa-solid fa-pills text-amber-700 mt-0.5 shrink-0"></i>
+                <div>
+                    <span class="font-extrabold">Medicação contínua:</span>
+                    <span>${detalheMedicacao ? escaparHtml(detalheMedicacao) : 'Sim (sem detalhe informado)'}</span>
+                </div>
+            </div>
+        `);
+    }
+
+    if (temLimitacao) {
+        alertas.push(`
+            <div class="flex items-start gap-2 text-xs text-rose-900">
+                <i class="fa-solid fa-heart-pulse text-[#8E2638] mt-0.5 shrink-0"></i>
+                <div>
+                    <span class="font-extrabold">Limitação / Saúde:</span>
+                    <span>${escaparHtml(detalheLimitacao)}</span>
+                </div>
+            </div>
+        `);
+    }
+
+    return `
+        <div class="bg-[#F5F0E8]/80 border border-[#8E2638]/15 rounded-xl p-3 space-y-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#8E2638] block">
+                Alerta de Saúde para Giras
+            </span>
+            ${alertas.join('')}
+        </div>
+    `;
+}
+
 export function filtrarFichasAdmin() {
     const container = document.getElementById('lista-fichas-admin');
     if (!container) return;
@@ -124,38 +231,51 @@ export function filtrarFichasAdmin() {
 
     const listaFiltrada = filhosCacheLocal.filter(f => {
         const ficha = fichasCacheLocal.find(fc => String(fc.filho_id) === String(f.id));
-        const texto = `${f.nome || ''} ${ficha?.santo_ori || ''} ${ficha?.guias_mochila || ''}`.toLowerCase();
+        const statusFicha = obterStatusFicha(ficha);
+
+        if (filtroStatusFichasAdmin !== 'todas' && statusFicha !== filtroStatusFichasAdmin) {
+            return false;
+        }
+
+        const texto = `${f.nome || ''} ${ficha?.santo_ori || ''} ${ficha?.guias_mochila || ''} ${ficha?.quais_medicacoes || ''} ${ficha?.limitacao_fisica || ''}`.toLowerCase();
         return !termo || texto.includes(termo);
     });
 
     if (listaFiltrada.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center col-span-2">Nenhum integrante encontrado.</p>`;
+        const mensagemVazia = filtroStatusFichasAdmin === 'todas'
+            ? 'Nenhum integrante encontrado.'
+            : `Nenhuma ficha na categoria "${filtroStatusFichasAdmin}" com os filtros atuais.`;
+        container.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center col-span-2">${escaparHtml(mensagemVazia)}</p>`;
         return;
     }
 
     container.innerHTML = listaFiltrada.map(f => {
         const ficha = fichasCacheLocal.find(fc => String(fc.filho_id) === String(f.id));
-        const estaLiberada = ficha && ficha.liberada_para_preencher === true;
-        const jaAssinou = ficha && !!ficha.assinatura_medium_base64;
+        const statusFicha = obterStatusFicha(ficha);
+        const estaLiberada = statusFicha === 'liberadas';
 
         let statusBadge = `<span class="bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">Pendente</span>`;
-        if (estaLiberada) {
+        if (statusFicha === 'liberadas') {
             statusBadge = `<span class="bg-[#A9D8E8]/45 text-[#1e4e5f] border border-[#A9D8E8] text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">Liberada para o Filho</span>`;
-        } else if (jaAssinou) {
+        } else if (statusFicha === 'assinadas') {
             statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-check mr-1"></i>Assinada</span>`;
         }
+
+        const resumoSaudeHtml = renderizarResumoSaudeAdmin(ficha);
 
         return `
             <article class="card-ficha-item space-y-4">
                 <div class="flex items-start justify-between gap-3">
-                    <div>
+                    <div class="space-y-1">
                         <div class="flex flex-wrap items-center gap-2 mb-1">
                             ${statusBadge}
                         </div>
-                        <h4 class="text-lg font-extrabold text-slate-900 capitalize">${f.nome}</h4>
-                        ${ficha?.santo_ori ? `<p class="text-xs font-bold text-[#8E2638] mt-0.5"><i class="fa-solid fa-crown mr-1"></i>Ori: ${ficha.santo_ori}</p>` : ''}
+                        <h4 class="text-lg font-extrabold text-slate-900 capitalize">${escaparHtml(f.nome)}</h4>
+                        ${ficha?.santo_ori ? `<p class="text-xs font-bold text-[#8E2638]"><i class="fa-solid fa-crown mr-1"></i>Ori: ${escaparHtml(ficha.santo_ori)}</p>` : ''}
                     </div>
                 </div>
+
+                ${resumoSaudeHtml}
 
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
                     <button onclick="toggleLiberarFichaFilho('${f.id}', ${!estaLiberada})" type="button" class="${estaLiberada ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-[#F5F0E8] hover:bg-[#8E2638] text-[#8E2638] hover:text-white border border-[#8E2638]/25'} text-xs font-extrabold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
@@ -189,13 +309,43 @@ export async function toggleLiberarFichaFilho(filhoId, liberar) {
         );
         carregarFichasAdmin();
     } else {
-        alert("Erro ao atualizar permissão da ficha.");
+        mostrarToast("Erro ao atualizar permissão", error.message || "Não foi possível alterar a liberação da ficha.", "erro");
     }
 }
 
 // =========================================================================
 // 4. PREENCHIMENTO, CÁLCULO DE IDADE E SALVAMENTO DA FICHA OFICIAL
 // =========================================================================
+function renderizarAssinaturasAposLayout(ficha, tentativasRestantes = 8) {
+    const canvasMedium = document.getElementById('canvas-assinatura-medium');
+    const canvasDirecao = document.getElementById('canvas-assinatura-direcao');
+    const rectMedium = canvasMedium?.getBoundingClientRect();
+    const rectDirecao = canvasDirecao?.getBoundingClientRect();
+
+    const dimensoesProntas = Boolean(
+        rectMedium && rectDirecao &&
+        rectMedium.width > 0 && rectMedium.height > 0 &&
+        rectDirecao.width > 0 && rectDirecao.height > 0
+    );
+
+    if (!dimensoesProntas && tentativasRestantes > 0) {
+        requestAnimationFrame(() => renderizarAssinaturasAposLayout(ficha, tentativasRestantes - 1));
+        return;
+    }
+
+    inicializarCanvasAssinatura('canvas-assinatura-medium');
+    inicializarCanvasAssinatura('canvas-assinatura-direcao');
+    limparCanvasAssinatura('canvas-assinatura-medium');
+    limparCanvasAssinatura('canvas-assinatura-direcao');
+
+    if (ficha?.assinatura_medium_base64) {
+        desenharImagemNoCanvas('canvas-assinatura-medium', ficha.assinatura_medium_base64);
+    }
+    if (ficha?.assinatura_direcao_base64) {
+        desenharImagemNoCanvas('canvas-assinatura-direcao', ficha.assinatura_direcao_base64);
+    }
+}
+
 export async function abrirFichaCadastral(filhoId) {
     filhoIdFichaAtual = filhoId;
     const filho = filhosCacheLocal.find(f => String(f.id) === String(filhoId)) || state.usuarioLogado;
@@ -221,18 +371,18 @@ export async function abrirFichaCadastral(filhoId) {
     document.getElementById('fc-cidade').value = ficha?.cidade || '';
     document.getElementById('fc-email').value = ficha?.email || '';
 
-    document.getElementById('fc-frequentou-outro').value = ficha?.frequentou_outro || 'nao';
+    document.getElementById('fc-frequentou-outro').value = boolParaSimNao(ficha?.frequentou_outro);
     document.getElementById('fc-qual-terreiro').value = ficha?.qual_terreiro || '';
     document.getElementById('fc-tempo-umbanda').value = ficha?.tempo_umbanda || '';
     document.getElementById('fc-santo-ori').value = ficha?.santo_ori || '';
-    document.getElementById('fc-possui-obrigacoes').value = ficha?.possui_obrigacoes || 'nao';
+    document.getElementById('fc-possui-obrigacoes').value = boolParaSimNao(ficha?.possui_obrigacoes);
     document.getElementById('fc-quais-obrigacoes').value = ficha?.quais_obrigacoes || '';
-    document.getElementById('fc-ja-incorporou').value = ficha?.ja_incorporou || 'nao';
+    document.getElementById('fc-ja-incorporou').value = boolParaSimNao(ficha?.ja_incorporou);
     document.getElementById('fc-experiencia-incorporacao').value = ficha?.experiencia_incorporacao || '';
-    document.getElementById('fc-ja-batizado').value = ficha?.ja_batizado || 'nao';
+    document.getElementById('fc-ja-batizado').value = boolParaSimNao(ficha?.ja_batizado);
     document.getElementById('fc-guias-mochila').value = ficha?.guias_mochila || '';
 
-    document.getElementById('fc-usa-medicacao').value = ficha?.usa_medicacao || 'nao';
+    document.getElementById('fc-usa-medicacao').value = boolParaSimNao(ficha?.usa_medicacao);
     document.getElementById('fc-quais-medicacoes').value = ficha?.quais_medicacoes || '';
     document.getElementById('fc-limitacao-fisica').value = ficha?.limitacao_fisica || '';
 
@@ -249,21 +399,12 @@ export async function abrirFichaCadastral(filhoId) {
         btnFechar.classList.remove('hidden');
     }
 
-    document.getElementById('box-ficha-oficial').classList.remove('hidden');
+    const boxFicha = document.getElementById('box-ficha-oficial');
+    boxFicha.classList.remove('hidden');
 
-    // Carrega assinaturas salvas no Canvas após o elemento ficar visível
-    setTimeout(() => {
-        limparCanvasAssinatura('canvas-assinatura-medium');
-        limparCanvasAssinatura('canvas-assinatura-direcao');
-        if (ficha?.assinatura_medium_base64) {
-            desenharImagemNoCanvas('canvas-assinatura-medium', ficha.assinatura_medium_base64);
-        }
-        if (ficha?.assinatura_direcao_base64) {
-            desenharImagemNoCanvas('canvas-assinatura-direcao', ficha.assinatura_direcao_base64);
-        }
-    }, 60);
+    requestAnimationFrame(() => renderizarAssinaturasAposLayout(ficha));
 
-    document.getElementById('box-ficha-oficial').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    boxFicha.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 export function fecharFichaOficial() {
@@ -288,15 +429,42 @@ export function calcularIdadeFicha() {
     }
 }
 
+function canvasPossuiAssinatura(canvasId) {
+    const estado = estadosCanvasAssinatura[canvasId];
+    if (estado?.temAssinatura) return true;
+
+    const canvas = document.getElementById(canvasId);
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return false;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+
+    const dados = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 3; i < dados.length; i += 4) {
+        if (dados[i] > 0) return true;
+    }
+    return false;
+}
+
 export async function salvarFichaCadastralCompleta(event) {
     event.preventDefault();
     if (!filhoIdFichaAtual) return;
 
-    const btn = document.getElementById('btn-salvar-ficha-cadastral');
-    if (btn) btn.disabled = true;
-
     const canvasMedium = document.getElementById('canvas-assinatura-medium');
     const canvasDirecao = document.getElementById('canvas-assinatura-direcao');
+
+    if (!canvasPossuiAssinatura('canvas-assinatura-medium')) {
+        mostrarToast(
+            "Assinatura obrigatória",
+            "Assine no quadro de Assinatura do Médium / Frequentador antes de salvar a ficha.",
+            "erro"
+        );
+        canvasMedium?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
+    const btn = document.getElementById('btn-salvar-ficha-cadastral');
+    if (btn) btn.disabled = true;
 
     const payload = {
         filho_id: filhoIdFichaAtual,
@@ -309,23 +477,25 @@ export async function salvarFichaCadastralCompleta(event) {
         bairro: document.getElementById('fc-bairro').value.trim(),
         cidade: document.getElementById('fc-cidade').value.trim(),
         email: document.getElementById('fc-email').value.trim() || null,
-        frequentou_outro: document.getElementById('fc-frequentou-outro').value,
+        frequentou_outro: simNaoParaBool(document.getElementById('fc-frequentou-outro').value),
         qual_terreiro: document.getElementById('fc-qual-terreiro').value.trim() || null,
         tempo_umbanda: document.getElementById('fc-tempo-umbanda').value.trim() || null,
         santo_ori: document.getElementById('fc-santo-ori').value.trim() || null,
-        possui_obrigacoes: document.getElementById('fc-possui-obrigacoes').value,
+        possui_obrigacoes: simNaoParaBool(document.getElementById('fc-possui-obrigacoes').value),
         quais_obrigacoes: document.getElementById('fc-quais-obrigacoes').value.trim() || null,
-        ja_incorporou: document.getElementById('fc-ja-incorporou').value,
+        ja_incorporou: simNaoParaBool(document.getElementById('fc-ja-incorporou').value),
         experiencia_incorporacao: document.getElementById('fc-experiencia-incorporacao').value.trim() || null,
-        ja_batizado: document.getElementById('fc-ja-batizado').value,
+        ja_batizado: simNaoParaBool(document.getElementById('fc-ja-batizado').value),
         guias_mochila: document.getElementById('fc-guias-mochila').value.trim() || null,
-        usa_medicacao: document.getElementById('fc-usa-medicacao').value,
+        usa_medicacao: simNaoParaBool(document.getElementById('fc-usa-medicacao').value),
         quais_medicacoes: document.getElementById('fc-quais-medicacoes').value.trim() || null,
         limitacao_fisica: document.getElementById('fc-limitacao-fisica').value.trim() || null,
         aceitou_compromisso: document.getElementById('fc-aceitou-compromisso').checked,
         data_assinatura: document.getElementById('fc-data-assinatura').value || dataHoje,
         assinatura_medium_base64: canvasMedium ? canvasMedium.toDataURL('image/png') : null,
-        assinatura_direcao_base64: canvasDirecao ? canvasDirecao.toDataURL('image/png') : null,
+        assinatura_direcao_base64: (canvasDirecao && canvasPossuiAssinatura('canvas-assinatura-direcao'))
+            ? canvasDirecao.toDataURL('image/png')
+            : null,
         liberada_para_preencher: state.usuarioLogado?.is_admin ? true : false,
         updated_at: new Date().toISOString()
     };
@@ -344,85 +514,198 @@ export async function salvarFichaCadastralCompleta(event) {
             carregarEstadoFichaFilho();
         }
     } else {
-        alert("Erro ao guardar a ficha cadastral.");
+        mostrarToast("Erro ao guardar ficha", error.message || "Não foi possível salvar a ficha cadastral.", "erro");
     }
 }
 
 // =========================================================================
-// 5. ASSINATURA DIGITAL NO CANVAS (TOQUE E RATO)
+// 5. ASSINATURA DIGITAL NO CANVAS (TOQUE, RATO E ESCALA RETINA)
 // =========================================================================
-function inicializarCanvasAssinatura(canvasId) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas || canvas.dataset.init === '1') return;
-    canvas.dataset.init = '1';
-
-    const ctx = canvas.getContext('2d');
+function configurarEstiloPincelCanvas(ctx, dpr) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.strokeStyle = '#18181B';
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+}
 
-    let desenhando = false;
+function sincronizarResolucaoCanvas(canvasId, preservarConteudo = true) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return null;
+
+    const rect = canvas.getBoundingClientRect();
+    const larguraCss = Math.max(1, Math.round(rect.width || canvas.clientWidth || 380));
+    const alturaCss = Math.max(1, Math.round(rect.height || canvas.clientHeight || 130));
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 3);
+
+    const novaLargura = Math.round(larguraCss * dpr);
+    const novaAltura = Math.round(alturaCss * dpr);
+
+    let snapshotAnterior = null;
+    const estado = estadosCanvasAssinatura[canvasId];
+    if (preservarConteudo && estado?.temAssinatura && canvas.width > 0 && canvas.height > 0) {
+        snapshotAnterior = canvas.toDataURL('image/png');
+    }
+
+    if (canvas.width !== novaLargura || canvas.height !== novaAltura) {
+        canvas.width = novaLargura;
+        canvas.height = novaAltura;
+    }
+
+    const ctx = canvas.getContext('2d');
+    configurarEstiloPincelCanvas(ctx, dpr);
+
+    if (estado) {
+        estado.larguraCss = larguraCss;
+        estado.alturaCss = alturaCss;
+        estado.dpr = dpr;
+    }
+
+    if (snapshotAnterior) {
+        const img = new Image();
+        img.onload = () => {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            configurarEstiloPincelCanvas(ctx, dpr);
+        };
+        img.src = snapshotAnterior;
+    }
+
+    return { canvas, ctx, larguraCss, alturaCss, dpr };
+}
+
+function inicializarCanvasAssinatura(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+
+    if (!estadosCanvasAssinatura[canvasId]) {
+        estadosCanvasAssinatura[canvasId] = {
+            desenhando: false,
+            temAssinatura: false,
+            larguraCss: 380,
+            alturaCss: 130,
+            dpr: 1
+        };
+    }
+
+    sincronizarResolucaoCanvas(canvasId, true);
+
+    if (canvas.dataset.init === '1') return;
+    canvas.dataset.init = '1';
+
+    const estado = estadosCanvasAssinatura[canvasId];
 
     const obterPos = (e) => {
         const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches && e.touches.length ? e.touches[0].clientY : e.clientY;
         return {
-            x: (clientX - rect.left) * scaleX,
-            y: (clientY - rect.top) * scaleY
+            x: clientX - rect.left,
+            y: clientY - rect.top
         };
     };
 
     const iniciar = (e) => {
         if (canvas.style.pointerEvents === 'none') return;
         e.preventDefault();
-        desenhando = true;
+        const info = sincronizarResolucaoCanvas(canvasId, true);
+        if (!info) return;
+        estado.desenhando = true;
+        estado.temAssinatura = true;
         const pos = obterPos(e);
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y);
+        info.ctx.beginPath();
+        info.ctx.moveTo(pos.x, pos.y);
     };
 
     const mover = (e) => {
-        if (!desenhando || canvas.style.pointerEvents === 'none') return;
+        if (!estado.desenhando || canvas.style.pointerEvents === 'none') return;
         e.preventDefault();
+        const ctx = canvas.getContext('2d');
+        configurarEstiloPincelCanvas(ctx, estado.dpr);
         const pos = obterPos(e);
         ctx.lineTo(pos.x, pos.y);
         ctx.stroke();
     };
 
     const parar = () => {
-        if (!desenhando) return;
-        desenhando = false;
+        if (!estado.desenhando) return;
+        estado.desenhando = false;
+        const ctx = canvas.getContext('2d');
         ctx.closePath();
     };
 
     canvas.addEventListener('mousedown', iniciar);
     canvas.addEventListener('mousemove', mover);
-    window.addEventListener('mouseup', parar);
-
     canvas.addEventListener('touchstart', iniciar, { passive: false });
     canvas.addEventListener('touchmove', mover, { passive: false });
-    window.addEventListener('touchend', parar);
+
+    estado.parar = parar;
+}
+
+function registrarListenersGlobaisCanvas() {
+    if (window.__fichasCanvasGlobalListenersInit) return;
+    window.__fichasCanvasGlobalListenersInit = true;
+
+    const encerrarTodos = () => {
+        Object.values(estadosCanvasAssinatura).forEach(estado => {
+            if (typeof estado?.parar === 'function') {
+                estado.parar();
+            }
+        });
+    };
+
+    let timerResize = null;
+    const redimensionarTodos = () => {
+        if (timerResize) clearTimeout(timerResize);
+        timerResize = setTimeout(() => {
+            timerResize = null;
+            Object.keys(estadosCanvasAssinatura).forEach(id => {
+                sincronizarResolucaoCanvas(id, true);
+            });
+        }, 120);
+    };
+
+    window.addEventListener('mouseup', encerrarTodos);
+    window.addEventListener('touchend', encerrarTodos, { passive: true });
+    window.addEventListener('resize', redimensionarTodos);
 }
 
 export function limparCanvasAssinatura(canvasId) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const info = sincronizarResolucaoCanvas(canvasId, false);
+    if (!info) return;
+    info.ctx.save();
+    info.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    info.ctx.clearRect(0, 0, canvas.width, canvas.height);
+    info.ctx.restore();
+    configurarEstiloPincelCanvas(info.ctx, info.dpr);
+    if (estadosCanvasAssinatura[canvasId]) {
+        estadosCanvasAssinatura[canvasId].desenhando = false;
+        estadosCanvasAssinatura[canvasId].temAssinatura = false;
+    }
 }
 
 function desenharImagemNoCanvas(canvasId, base64Src) {
     const canvas = document.getElementById(canvasId);
     if (!canvas || !base64Src) return;
-    const ctx = canvas.getContext('2d');
+    const info = sincronizarResolucaoCanvas(canvasId, false);
+    if (!info) return;
+
     const img = new Image();
     img.onload = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        info.ctx.save();
+        info.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        info.ctx.clearRect(0, 0, canvas.width, canvas.height);
+        info.ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        info.ctx.restore();
+        configurarEstiloPincelCanvas(info.ctx, info.dpr);
+        if (estadosCanvasAssinatura[canvasId]) {
+            estadosCanvasAssinatura[canvasId].temAssinatura = true;
+        }
     };
     img.src = base64Src;
 }
@@ -430,6 +713,7 @@ function desenharImagemNoCanvas(canvasId, base64Src) {
 // Expor funções para o HTML
 Object.assign(window, {
     realizarLogout: realizarLogoutGlobal,
+    filtroFichasAdmin,
     filtrarFichasAdmin,
     toggleLiberarFichaFilho,
     abrirFichaCadastral,
@@ -438,6 +722,9 @@ Object.assign(window, {
     salvarFichaCadastralCompleta,
     limparCanvasAssinatura
 });
+
+inicializarControleAnimacoesVisibilidade();
+registrarListenersGlobaisCanvas();
 
 if (usuarioAtivo) {
     inicializarInterface();

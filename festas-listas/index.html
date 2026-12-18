@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Festas & Obrigações | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +105,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO DO FILHO (EXIBIDA PARA MÉDIUNS) -->
-                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../painel-filho/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-solid fa-house text-xs"></i>
                         <span>Meu Painel</span>
@@ -135,7 +134,7 @@
                 </nav>
 
                 <!-- BARRA DE NAVEGAÇÃO ADMINISTRATIVA (EXIBIDA PARA DIREÇÃO) -->
-                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -192,6 +191,28 @@
              VISÃO DO FILHO: LISTAS COLABORATIVAS DAS FESTAS (#filho-aba-festas)
              ========================================================================= -->
         <section id="filho-aba-festas" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Filtro Rápido de Itens</span>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Visualização da Lista</h3>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar itens da festa">
+                    <button onclick="filtroFestasFilho('todos')" id="btn-filtro-festas-todos" type="button" class="btn-filtro-festa ativo">
+                        <i class="fa-solid fa-layer-group text-[11px]"></i>
+                        <span>Todos os Itens</span>
+                    </button>
+                    <button onclick="filtroFestasFilho('disponiveis')" id="btn-filtro-festas-disponiveis" type="button" class="btn-filtro-festa">
+                        <i class="fa-regular fa-circle-check text-[11px]"></i>
+                        <span>Apenas Disponíveis</span>
+                    </button>
+                    <button onclick="filtroFestasFilho('meus')" id="btn-filtro-festas-meus" type="button" class="btn-filtro-festa">
+                        <i class="fa-solid fa-user-check text-[11px]"></i>
+                        <span>Meus Itens</span>
+                    </button>
+                </div>
+            </div>
+
             <div id="container-festas-filho" class="space-y-8">
                 <div class="pro-card p-12 text-center text-slate-400">
                     <div class="loader mb-3"></div><br>A carregar listas de festas e obrigações...

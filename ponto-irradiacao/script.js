@@ -5,6 +5,29 @@ import {
 // Verifica se o utilizador está autenticado (permite Filho e Admin)
 const usuarioAtivo = exigirSessao(false);
 let modoVisaoAtual = (usuarioAtivo && usuarioAtivo.is_admin) ? 'admin' : 'filho';
+let todosPedidosCache = [];
+let timerAtualizacaoOracao = null;
+const timersBadgesComplementares = {};
+
+function sincronizarEstadoVisibilidadeAnimacoes() {
+    if (!document.body) return;
+    document.body.classList.toggle('aba-oculta', Boolean(document.hidden));
+}
+
+function inicializarControleAnimacoesVisibilidade() {
+    sincronizarEstadoVisibilidadeAnimacoes();
+    document.addEventListener('visibilitychange', sincronizarEstadoVisibilidadeAnimacoes);
+}
+
+function agendarAtualizacaoOracao(esperaMs = 200) {
+    if (timerAtualizacaoOracao) {
+        clearTimeout(timerAtualizacaoOracao);
+    }
+    timerAtualizacaoOracao = setTimeout(() => {
+        timerAtualizacaoOracao = null;
+        carregarPedidosOracao();
+    }, esperaMs);
+}
 
 // =========================================================================
 // 1. CONFIGURAÇÃO VISUAL POR CARGO (FILHO VS ADMIN)
@@ -60,18 +83,18 @@ export function alternarModoVisaoIrradiacao() {
 export async function carregarPedidosOracao() {
     if (!state.usuarioLogado) return;
 
-    const { data, error } = await supabase
+    const { data } = await supabase
         .from('pedidos_oracao')
         .select('*')
         .order('created_at', { ascending: false });
 
-    const todosPedidos = data || [];
+    todosPedidosCache = data || [];
 
     // Atualiza o badge de contagem no menu Admin
     const badgeOracao = document.getElementById('badge-oracao-admin');
     if (badgeOracao) {
-        if (todosPedidos.length > 0) {
-            badgeOracao.innerText = todosPedidos.length;
+        if (todosPedidosCache.length > 0) {
+            badgeOracao.innerText = todosPedidosCache.length;
             badgeOracao.classList.remove('hidden');
         } else {
             badgeOracao.classList.add('hidden');
@@ -79,12 +102,32 @@ export async function carregarPedidosOracao() {
     }
 
     // 1. Renderizar lista pessoal do Filho logado
-    renderizarMeusPedidosFilho(todosPedidos);
+    renderizarMeusPedidosFilho(todosPedidosCache);
 
-    // 2. Renderizar Livro de Irradiação agrupado para o Admin ler no Congá
+    // 2. Renderizar Livro de Irradiação agrupado (respeitando busca ativa)
     if (state.usuarioLogado.is_admin) {
-        renderizarLivroCongaAdmin(todosPedidos);
+        filtrarLivroCongaAdmin();
     }
+}
+
+export function filtrarLivroCongaAdmin() {
+    if (!state.usuarioLogado?.is_admin) return;
+    const input = document.getElementById('filtro-oracao-conga');
+    const termo = (input?.value || '').trim().toLowerCase();
+
+    if (!termo) {
+        renderizarLivroCongaAdmin(todosPedidosCache, false);
+        return;
+    }
+
+    const filtrados = todosPedidosCache.filter(p => {
+        const nome = (p.nome_irradiado || '').toLowerCase();
+        const motivo = (p.motivo || '').toLowerCase();
+        const quemPediu = (p.filho_nome || '').toLowerCase();
+        return nome.includes(termo) || motivo.includes(termo) || quemPediu.includes(termo);
+    });
+
+    renderizarLivroCongaAdmin(filtrados, true);
 }
 
 function renderizarMeusPedidosFilho(todosPedidos) {
@@ -121,17 +164,26 @@ function renderizarMeusPedidosFilho(todosPedidos) {
     }).join('');
 }
 
-function renderizarLivroCongaAdmin(todosPedidos) {
+function renderizarLivroCongaAdmin(listaPedidos, haFiltroAtivo = false) {
     const containerAdmin = document.getElementById('lista-oracao-admin');
     if (!containerAdmin) return;
 
-    if (todosPedidos.length === 0) {
-        containerAdmin.innerHTML = `
-            <div class="pro-card p-12 text-center bg-[#F5F0E8]/50 border border-dashed border-[#8E2638]/20">
-                <i class="fa-solid fa-dove text-3xl text-[#8E2638]/40 mb-3"></i>
-                <h4 class="text-base font-extrabold text-slate-800">A Caixa de Irradiação está vazia</h4>
-                <p class="text-xs text-slate-500 mt-1">Nenhum nome foi enviado ainda para a prece desta semana.</p>
-            </div>`;
+    if (listaPedidos.length === 0) {
+        if (haFiltroAtivo) {
+            containerAdmin.innerHTML = `
+                <div class="pro-card p-12 text-center bg-[#F5F0E8]/50 border border-dashed border-[#8E2638]/20">
+                    <i class="fa-solid fa-magnifying-glass text-3xl text-[#8E2638]/40 mb-3"></i>
+                    <h4 class="text-base font-extrabold text-slate-800">Nenhum pedido encontrado</h4>
+                    <p class="text-xs text-slate-500 mt-1">Tente buscar por outro nome ou motivo.</p>
+                </div>`;
+        } else {
+            containerAdmin.innerHTML = `
+                <div class="pro-card p-12 text-center bg-[#F5F0E8]/50 border border-dashed border-[#8E2638]/20">
+                    <i class="fa-solid fa-dove text-3xl text-[#8E2638]/40 mb-3"></i>
+                    <h4 class="text-base font-extrabold text-slate-800">A Caixa de Irradiação está vazia</h4>
+                    <p class="text-xs text-slate-500 mt-1">Nenhum nome foi enviado ainda para a prece desta semana.</p>
+                </div>`;
+        }
         return;
     }
 
@@ -143,7 +195,7 @@ function renderizarLivroCongaAdmin(todosPedidos) {
     ];
 
     // Inclui eventuais categorias personalizadas caso existam no banco
-    todosPedidos.forEach(p => {
+    listaPedidos.forEach(p => {
         if (p.categoria && !categoriasOrdem.includes(p.categoria)) {
             categoriasOrdem.push(p.categoria);
         }
@@ -152,10 +204,11 @@ function renderizarLivroCongaAdmin(todosPedidos) {
     let htmlGrupos = '';
 
     categoriasOrdem.forEach(cat => {
-        const itensDaCategoria = todosPedidos.filter(p => p.categoria === cat);
+        const itensDaCategoria = listaPedidos.filter(p => p.categoria === cat);
         if (itensDaCategoria.length === 0) return;
 
         const estilo = obterEstiloCategoria(cat);
+        const catEncoded = encodeURIComponent(cat);
 
         htmlGrupos += `
             <div class="pro-card p-6 sm:p-8 relative overflow-hidden">
@@ -171,9 +224,15 @@ function renderizarLivroCongaAdmin(todosPedidos) {
                             <h4 class="text-lg sm:text-xl font-extrabold text-slate-900">${cat}</h4>
                         </div>
                     </div>
-                    <span class="text-xs font-extrabold px-3 py-1 rounded-full w-fit ${estilo.badge}">
-                        ${itensDaCategoria.length} ${itensDaCategoria.length === 1 ? 'Nome' : 'Nomes'}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <span class="text-xs font-extrabold px-3 py-1 rounded-full w-fit ${estilo.badge}">
+                            ${itensDaCategoria.length} ${itensDaCategoria.length === 1 ? 'Nome' : 'Nomes'}
+                        </span>
+                        <button onclick="removerFinalidadeOracaoAdmin('${catEncoded}')" type="button" title="Remover apenas esta finalidade" class="text-[11px] font-extrabold text-[#8E2638] hover:text-white bg-[#8E2638]/10 hover:bg-[#8E2638] border border-[#8E2638]/25 px-3 py-1 rounded-full transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group text-[10px]"></i>
+                            <span>Remover Finalidade</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -269,7 +328,7 @@ export async function salvarPedidoOracaoFilho(event) {
         document.getElementById('form-pedido-oracao').reset();
         carregarPedidosOracao();
     } else {
-        alert("Erro ao enviar o nome para a corrente de oração.");
+        mostrarToast('Erro', 'Erro ao enviar o nome para a corrente de oração.', 'erro');
     }
 }
 
@@ -301,7 +360,7 @@ export async function salvarPedidoOracaoAdmin(event) {
         document.getElementById('admin-oracao-motivo').value = '';
         carregarPedidosOracao();
     } else {
-        alert("Erro ao incluir nome na lista de irradiação.");
+        mostrarToast('Erro', 'Erro ao incluir nome na lista de irradiação.', 'erro');
     }
 }
 
@@ -311,62 +370,180 @@ export async function apagarPedidoOracao(id) {
         if (!error) {
             mostrarToast("Nome Retirado", "O registo foi removido da lista de preces.");
             carregarPedidosOracao();
+        } else {
+            mostrarToast('Erro', 'Não foi possível retirar o nome da lista de irradiação.', 'erro');
         }
     }
 }
 
+export async function removerFinalidadeOracaoAdmin(categoriaCodificada) {
+    const categoria = decodeURIComponent(categoriaCodificada || '').trim();
+    if (!categoria) return;
+
+    const qtdNaCategoria = todosPedidosCache.filter(p => p.categoria === categoria).length;
+    if (qtdNaCategoria === 0) {
+        mostrarToast('Sem pedidos', `Não há pedidos na finalidade "${categoria}".`);
+        return;
+    }
+
+    const msgConfirmacao = `Deseja remover apenas os ${qtdNaCategoria} ${qtdNaCategoria === 1 ? 'pedido' : 'pedidos'} da finalidade "${categoria}"? Os pedidos das outras finalidades serão mantidos.`;
+    if (!confirm(msgConfirmacao)) return;
+
+    const { error } = await supabase.from('pedidos_oracao').delete().eq('categoria', categoria);
+    if (!error) {
+        mostrarToast('Finalidade Removida', `Os pedidos de "${categoria}" foram removidos; as demais finalidades continuam ativas.`);
+        carregarPedidosOracao();
+    } else {
+        mostrarToast('Erro', `Não foi possível remover os pedidos da finalidade "${categoria}".`, 'erro');
+    }
+}
+
 export async function limparTodosPedidosOracaoAdmin() {
-    if (confirm("Deseja limpar todos os nomes da Caixa de Irradiação após o término da gira?")) {
+    const totalAtual = todosPedidosCache.length;
+    const resumoQtd = totalAtual > 0
+        ? `todos os ${totalAtual} ${totalAtual === 1 ? 'pedido' : 'pedidos'} de todas as finalidades`
+        : 'todos os nomes da Caixa de Irradiação';
+
+    if (confirm(`Atenção: esta ação vai apagar ${resumoQtd} após o término da gira e não pode ser desfeita. Deseja limpar toda a caixa agora?`)) {
         const { error } = await supabase.from('pedidos_oracao').delete().not('id', 'is', null);
         if (!error) {
-            mostrarToast("Caixa de Irradiação Limpa!", "O Livro de Preces está pronto para os pedidos da próxima semana.");
+            mostrarToast("Caixa de Irradiação Limpa!", "Todos os pedidos da gira foram removidos; a caixa está pronta para a próxima semana.");
             carregarPedidosOracao();
         } else {
-            alert("Erro ao limpar a caixa de irradiação.");
+            mostrarToast('Erro', 'Erro ao limpar toda a caixa de irradiação.', 'erro');
         }
+    }
+}
+
+export async function copiarListaPrecesWhatsApp() {
+    if (!todosPedidosCache || todosPedidosCache.length === 0) {
+        mostrarToast('Lista vazia', 'Não há nomes no Livro de Irradiação para copiar.', 'erro');
+        return;
+    }
+
+    const categoriasOrdem = [
+        "Saúde Física / Recuperação",
+        "Equilíbrio Espiritual / Emocional",
+        "Harmonia Familiar / Abertura",
+        "Desencarnado (Luz e Encaminhamento)"
+    ];
+
+    todosPedidosCache.forEach(p => {
+        if (p.categoria && !categoriasOrdem.includes(p.categoria)) {
+            categoriasOrdem.push(p.categoria);
+        }
+    });
+
+    const linhas = [
+        '*LIVRO DE IRRADIAÇÃO & PRECES*',
+        '_Templo de Umbanda Ventos de Oyá_',
+        ''
+    ];
+
+    categoriasOrdem.forEach(cat => {
+        const itens = todosPedidosCache.filter(p => p.categoria === cat);
+        if (itens.length === 0) return;
+
+        linhas.push(`*${cat}* (${itens.length})`);
+        itens.forEach(item => {
+            const motivo = item.motivo ? ` — _${item.motivo}_` : '';
+            linhas.push(`• ${item.nome_irradiado}${motivo}`);
+        });
+        linhas.push('');
+    });
+
+    const textoFormatado = linhas.join('\n').trim();
+
+    try {
+        await navigator.clipboard.writeText(textoFormatado);
+        mostrarToast('Lista copiada!', 'Os pedidos agrupados por finalidade já estão prontos para colar no WhatsApp.');
+    } catch {
+        mostrarToast('Erro', 'Não foi possível copiar a lista para a área de transferência.', 'erro');
     }
 }
 
 // =========================================================================
 // 4. BADGES COMPLEMENTARES E ATUALIZAÇÃO EM TEMPO REAL
 // =========================================================================
+async function atualizarBadgeDoacoesAdmin() {
+    const elDoacoes = document.getElementById('badge-doacoes-admin');
+    if (!elDoacoes) return;
+    const { count } = await supabase
+        .from('doacoes')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'pendente');
+    elDoacoes.innerText = count || 0;
+    elDoacoes.classList.toggle('hidden', !(count > 0));
+}
+
+async function atualizarBadgeComprovantesAdmin() {
+    const elComps = document.getElementById('badge-comprovantes-menu');
+    if (!elComps) return;
+    const { count } = await supabase
+        .from('comprovantes')
+        .select('id', { count: 'exact', head: true });
+    elComps.innerText = count || 0;
+    elComps.classList.toggle('hidden', !(count > 0));
+}
+
+async function atualizarBadgeFestasFilho() {
+    const badgeFestas = document.getElementById('badge-festas-filho');
+    if (!badgeFestas) return;
+    const [resFestas, resItens] = await Promise.all([
+        supabase.from('festas').select('id').gte('data_festa', dataHoje),
+        supabase.from('festa_itens').select('id, festa_id, filho_id')
+    ]);
+    const idsFestas = (resFestas.data || []).map(f => f.id);
+    const disponiveis = (resItens.data || []).filter(i => idsFestas.includes(i.festa_id) && !i.filho_id);
+    badgeFestas.innerText = disponiveis.length;
+    badgeFestas.classList.toggle('hidden', disponiveis.length === 0);
+}
+
+function agendarBadgeComplementar(chave, callback, esperaMs = 200) {
+    if (timersBadgesComplementares[chave]) {
+        clearTimeout(timersBadgesComplementares[chave]);
+    }
+    timersBadgesComplementares[chave] = setTimeout(() => {
+        delete timersBadgesComplementares[chave];
+        callback();
+    }, esperaMs);
+}
+
 async function atualizarBadgesComplementares() {
     if (!state.usuarioLogado) return;
 
     if (state.usuarioLogado.is_admin) {
-        const [resDoacoes, resComps] = await Promise.all([
-            supabase.from('doacoes_registros').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
-            supabase.from('comprovantes').select('id', { count: 'exact', head: true })
+        await Promise.all([
+            atualizarBadgeDoacoesAdmin(),
+            atualizarBadgeComprovantesAdmin()
         ]);
-
-        const elDoacoes = document.getElementById('badge-doacoes-admin');
-        if (elDoacoes) {
-            elDoacoes.innerText = resDoacoes.count || 0;
-            elDoacoes.classList.toggle('hidden', !(resDoacoes.count > 0));
-        }
-
-        const elComps = document.getElementById('badge-comprovantes-menu');
-        if (elComps) {
-            elComps.innerText = resComps.count || 0;
-            elComps.classList.toggle('hidden', !(resComps.count > 0));
-        }
     } else {
-        const [resFestas, resItens] = await Promise.all([
-            supabase.from('festas').select('id').gte('data_festa', dataHoje),
-            supabase.from('festa_itens').select('id, festa_id, filho_id')
-        ]);
-        const idsFestas = (resFestas.data || []).map(f => f.id);
-        const disponiveis = (resItens.data || []).filter(i => idsFestas.includes(i.festa_id) && !i.filho_id);
-        const badgeFestas = document.getElementById('badge-festas-filho');
-        if (badgeFestas) {
-            badgeFestas.innerText = disponiveis.length;
-            badgeFestas.classList.toggle('hidden', disponiveis.length === 0);
-        }
+        await atualizarBadgeFestasFilho();
     }
 }
 
 supabase.channel('ponto-irradiacao-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_oracao' }, () => carregarPedidosOracao())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_oracao' }, () => agendarAtualizacaoOracao(200))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'doacoes' }, () => {
+        if (state.usuarioLogado?.is_admin) {
+            agendarBadgeComplementar('doacoes', atualizarBadgeDoacoesAdmin, 200);
+        }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comprovantes' }, () => {
+        if (state.usuarioLogado?.is_admin) {
+            agendarBadgeComplementar('comprovantes', atualizarBadgeComprovantesAdmin, 200);
+        }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'festas' }, () => {
+        if (!state.usuarioLogado?.is_admin) {
+            agendarBadgeComplementar('festas', atualizarBadgeFestasFilho, 200);
+        }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'festa_itens' }, () => {
+        if (!state.usuarioLogado?.is_admin) {
+            agendarBadgeComplementar('festas', atualizarBadgeFestasFilho, 200);
+        }
+    })
     .subscribe();
 
 // Expor funções para os botões do HTML
@@ -376,8 +553,13 @@ Object.assign(window, {
     salvarPedidoOracaoFilho,
     salvarPedidoOracaoAdmin,
     apagarPedidoOracao,
-    limparTodosPedidosOracaoAdmin
+    removerFinalidadeOracaoAdmin,
+    limparTodosPedidosOracaoAdmin,
+    filtrarLivroCongaAdmin,
+    copiarListaPrecesWhatsApp
 });
+
+inicializarControleAnimacoesVisibilidade();
 
 if (usuarioAtivo) {
     inicializarInterfacePorCargo();

@@ -16,6 +16,16 @@ let precisaNovaAtualizacao = false;
 
 const timersBadgesComplementares = {};
 
+function sincronizarEstadoVisibilidadeAnimacoes() {
+    if (!document.body) return;
+    document.body.classList.toggle('aba-oculta', Boolean(document.hidden));
+}
+
+function inicializarControleAnimacoesVisibilidade() {
+    sincronizarEstadoVisibilidadeAnimacoes();
+    document.addEventListener('visibilitychange', sincronizarEstadoVisibilidadeAnimacoes);
+}
+
 function normalizarDoacaoBanco(row) {
     return {
         ...row,
@@ -805,6 +815,8 @@ Object.assign(window, {
     abrirModalComprovanteDoacao,
     fecharModalComprovante
 });
+
+inicializarControleAnimacoesVisibilidade();
 
 if (usuarioAtivo) {
     inicializarInterfacePorCargo();

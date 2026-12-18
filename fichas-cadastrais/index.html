@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fichas Cadastrais | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -106,7 +105,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO DO FILHO -->
-                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../painel-filho/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-solid fa-house text-xs"></i>
                         <span>Meu Painel</span>
@@ -134,7 +133,7 @@
                 </nav>
 
                 <!-- BARRA DE NAVEGAÇÃO ADMINISTRATIVA -->
-                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -194,7 +193,7 @@
             <div class="pro-card p-6 sm:p-8 relative overflow-hidden space-y-6">
                 <div class="barra-topo-card bg-gradient-to-r from-[#8E2638] via-[#A9D8E8] to-[#8E2638]"></div>
 
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#8E2638]/10 pb-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#8E2638]/10 pb-5">
                     <div class="flex items-center gap-3.5">
                         <div class="icone-editorial-grena">
                             <i class="fa-solid fa-id-card-clip text-base"></i>
@@ -205,9 +204,26 @@
                         </div>
                     </div>
 
-                    <div class="relative min-w-[240px]">
-                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#8E2638]/60 text-xs"></i>
-                        <input type="text" id="filtro-fichas-busca" oninput="filtrarFichasAdmin()" placeholder="Buscar filho ou Santo do Ori..." class="input-grande pl-10 py-2.5 text-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar fichas por status">
+                            <button onclick="filtroFichasAdmin('todas')" id="btn-filtro-fichas-todas" type="button" class="btn-filtro-ficha ativo">
+                                <span>Todas</span>
+                            </button>
+                            <button onclick="filtroFichasAdmin('assinadas')" id="btn-filtro-fichas-assinadas" type="button" class="btn-filtro-ficha">
+                                <span>Assinadas</span>
+                            </button>
+                            <button onclick="filtroFichasAdmin('liberadas')" id="btn-filtro-fichas-liberadas" type="button" class="btn-filtro-ficha">
+                                <span>Liberadas</span>
+                            </button>
+                            <button onclick="filtroFichasAdmin('pendentes')" id="btn-filtro-fichas-pendentes" type="button" class="btn-filtro-ficha">
+                                <span>Pendentes</span>
+                            </button>
+                        </div>
+
+                        <div class="relative min-w-[240px]">
+                            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#8E2638]/60 text-xs"></i>
+                            <input type="text" id="filtro-fichas-busca" oninput="filtrarFichasAdmin()" placeholder="Buscar filho ou Santo do Ori..." class="input-grande pl-10 py-2.5 text-xs">
+                        </div>
                     </div>
                 </div>
 

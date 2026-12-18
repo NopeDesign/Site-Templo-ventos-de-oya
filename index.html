@@ -2,9 +2,9 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | Templo de Umbanda Ventos de Oyá</title>
-    
+
     <!-- CONFIGURAÇÃO PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#8E2638">
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="shared/logo.png">
     <link rel="apple-touch-icon" href="shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    
-    <!-- CSS COMPARTILHADO E CSS EXCLUSIVO DO LOGIN -->
+
+    <!-- CSS COMPARTILHADO E CSS ESTÁTICO COMPILADO DO LOGIN -->
     <link rel="stylesheet" href="shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -33,7 +32,7 @@
             <path class="linha-vento vento-1" d="M-100,180 C320,40 640,320 1080,140 C1280,60 1420,120 1600,90" stroke="#8E2638" stroke-width="1.5" stroke-opacity="0.14"/>
             <path class="linha-vento vento-2" d="M-100,260 C280,380 720,80 1140,240 C1340,310 1460,220 1600,250" stroke="#A9D8E8" stroke-width="2.5" stroke-opacity="0.45"/>
             <path class="linha-vento vento-3" d="M-100,110 C420,240 820,20 1240,170 C1400,220 1500,150 1600,160" stroke="#8E2638" stroke-width="1" stroke-opacity="0.1"/>
-            
+
             <g class="folha-vento folha-v1">
                 <path d="M0,0 C12,-8 26,-4 32,6 C20,14 8,10 0,0 Z" fill="#8E2638" fill-opacity="0.22"/>
             </g>
@@ -65,18 +64,20 @@
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
 
     <!-- TOPO / BARRA EDITORIAL -->
-    <header class="w-full relative z-30 border-b border-[#8E2638]/10 bg-[#F5F0E8]/75 backdrop-blur-md">
+    <header class="w-full relative z-30 border-b border-oya-10 bg-areia-75 backdrop-blur-md">
         <div class="max-w-6xl mx-auto px-6 h-20 flex justify-between items-center">
-            <div class="flex items-center gap-3.5">
-                <img src="shared/logo.png" alt="Templo de Umbanda Ventos de Oyá" class="w-12 h-12 object-contain rounded-full bg-white p-0.5 shadow-sm border border-[#8E2638]/20">
+            <div class="flex items-center gap-3-5">
+                <div class="w-12 h-12 rounded-full overflow-hidden shadow-sm border border-oya-20">
+                    <img src="shared/logo.png" alt="Templo de Umbanda Ventos de Oyá" class="logo-templo">
+                </div>
                 <div>
-                    <span class="text-[10px] font-bold tracking-[0.22em] uppercase text-[#8E2638] block">Templo de Umbanda</span>
+                    <span class="text-micro font-bold tracking-temple uppercase text-oya-grena block">Templo de Umbanda</span>
                     <h1 class="text-lg font-extrabold text-slate-900 tracking-tight leading-tight">Ventos de Oyá</h1>
                 </div>
             </div>
 
             <div class="flex items-center gap-3">
-                <button onclick="instalarApp()" id="btn-instalar-app" class="hidden btn-editorial-outline text-xs font-bold px-4 py-2 rounded-full transition flex items-center gap-2">
+                <button type="button" onclick="instalarApp()" id="btn-instalar-app" class="hidden btn-editorial-outline text-xs font-bold px-4 py-2 rounded-full transition flex items-center gap-2">
                     <i class="fa-solid fa-mobile-screen-button"></i> <span>Instalar Aplicativo</span>
                 </button>
             </div>
@@ -84,11 +85,11 @@
     </header>
 
     <!-- ÁREA CENTRAL: COMPOSIÇÃO EDITORIAL SPLIT-SCREEN -->
-    <main id="login-view" class="flex-grow flex items-center justify-center px-4 sm:px-6 py-10 relative z-20">
-        <div class="max-w-5xl w-full painel-editorial grid grid-cols-1 lg:grid-cols-12 rounded-[2rem] overflow-hidden">
-            
+    <main id="login-view" class="flex-grow flex items-center justify-center px-4 sm-px-6 py-10 relative z-20">
+        <div class="max-w-5xl w-full painel-editorial grid grid-cols-1 lg-grid-cols-12 rounded-painel overflow-hidden">
+
             <!-- LADO ESQUERDO: MANIFESTO VISUAL (OYÁ & IEMANJÁ) -->
-            <div class="lg:col-span-6 painel-sagrado p-8 sm:p-12 flex flex-col justify-between relative overflow-hidden text-[#F5F0E8]">
+            <div class="lg-col-span-6 painel-sagrado p-8 sm-p-12 flex flex-col justify-between relative overflow-hidden text-areia">
                 <div class="reflexo-iemanja pointer-events-none"></div>
                 <svg class="espiral-oya pointer-events-none" viewBox="0 0 400 400" fill="none">
                     <circle cx="200" cy="200" r="160" stroke="#A9D8E8" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="6 6"/>
@@ -97,73 +98,86 @@
                 </svg>
 
                 <div class="relative z-10 flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#A9D8E8] flex items-center gap-2">
-                        <span class="w-6 h-[1px] bg-[#A9D8E8]"></span> Eparrey Oyá &bull; Odoyá
+                    <span class="text-eyebrow font-bold uppercase tracking-sacred text-iemanja-azul flex items-center gap-2">
+                        <span class="w-6 h-hairline bg-iemanja-azul"></span> Eparrey Oyá &bull; Odoyá
                     </span>
                 </div>
 
                 <div class="relative z-10 my-10 flex flex-col items-center text-center">
                     <div class="brasao-moldura mb-6">
-                        <img src="shared/logo.png" alt="Brasão Ventos de Oyá" class="w-28 h-28 sm:w-32 sm:h-32 object-contain rounded-full bg-white p-2 shadow-2xl">
+                        <div class="w-28 h-28 sm-w-32 sm-h-32 rounded-full overflow-hidden shadow-2xl">
+                            <img src="shared/logo.png" alt="Brasão Ventos de Oyá" class="logo-templo">
+                        </div>
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
+                    <h2 class="text-2xl sm-text-3xl font-extrabold tracking-tight text-white leading-snug">
                         Templo de Umbanda<br>Ventos de Oyá
                     </h2>
-                    <p class="text-xs sm:text-sm font-semibold text-[#A9D8E8] tracking-widest uppercase mt-2">
+                    <p class="text-xs sm-text-sm font-semibold text-iemanja-azul tracking-widest uppercase mt-2">
                         Caboclo Pena Branca &amp; Mãe Benedita
                     </p>
                 </div>
 
-                <div class="relative z-10 border-t border-white/15 pt-5 flex items-center justify-between text-xs text-[#F5F0E8]/80">
+                <div class="relative z-10 border-t border-white-15 pt-5 flex items-center justify-between text-xs text-areia-soft">
                     <span>Fé, Humildade e Caridade</span>
-                    <span class="text-[#A9D8E8] font-bold">Portal Oficial</span>
+                    <span class="text-iemanja-azul font-bold">Portal Oficial</span>
                 </div>
             </div>
 
             <!-- LADO DIREITO: FORMULÁRIO DE ACESSO -->
-            <div class="lg:col-span-6 bg-white/95 p-8 sm:p-12 lg:p-14 flex flex-col justify-center relative">
+            <div class="lg-col-span-6 bg-white-95 p-8 sm-p-12 lg-p-14 flex flex-col justify-center relative">
+                <div class="instalar-mobile-barra">
+                    <button type="button" onclick="instalarApp()" id="btn-instalar-app-mobile" class="hidden btn-editorial-outline text-xs font-bold px-4 py-2 rounded-full transition inline-flex items-center gap-2">
+                        <i class="fa-solid fa-mobile-screen-button"></i> <span>Instalar Aplicativo</span>
+                    </button>
+                </div>
+
                 <div class="mb-9">
-                    <span class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block mb-2">
+                    <span class="text-eyebrow font-extrabold uppercase tracking-eyebrow text-oya-grena block mb-2">
                         Portal Interno da Corrente
                     </span>
-                    <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    <h3 class="text-2xl sm-text-3xl font-extrabold text-slate-900 tracking-tight">
                         Identificação do Filho
                     </h3>
-                    <p class="text-slate-500 text-sm mt-1.5 leading-relaxed">
+                    <p class="text-slate-500 text-sm mt-1-5 leading-relaxed">
                         Insira o seu nome cadastrado e os 3 primeiros dígitos do seu CPF para aceder ao seu painel.
                     </p>
                 </div>
 
                 <form id="login-form" class="space-y-6" onsubmit="realizarLogin(event)">
-                    <div id="login-error" class="hidden bg-[#8E2638]/10 text-[#8E2638] text-xs p-4 rounded-xl border border-[#8E2638]/25 font-bold flex items-center gap-2.5">
+                    <div id="login-error" class="hidden bg-oya-10 text-oya-grena text-xs p-4 rounded-xl border border-oya-25 font-bold flex items-center gap-2-5">
                         <i class="fa-solid fa-circle-exclamation text-sm"></i>
                         <span>Nome ou código de acesso não encontrados.</span>
                     </div>
-                    
+
                     <div>
                         <label for="login-nome" class="label-grande">Nome Completo</label>
-                        <input type="text" id="login-nome" required class="input-grande" placeholder="Digite o seu nome completo">
+                        <input type="text" id="login-nome" autocomplete="name" autocapitalize="words" required class="input-grande" placeholder="Digite o seu nome completo">
                     </div>
 
                     <div>
                         <label for="login-senha" class="label-grande">Código de Acesso (3 primeiros dígitos do CPF)</label>
-                        <input type="password" id="login-senha" maxlength="3" inputmode="numeric" required class="input-grande tracking-[0.5em] text-center text-lg font-extrabold" placeholder="•••">
+                        <div class="campo-senha-wrapper">
+                            <input type="password" id="login-senha" autocomplete="one-time-code" maxlength="3" inputmode="numeric" required class="input-grande input-senha-com-toggle tracking-code text-center text-lg font-extrabold" placeholder="•••">
+                            <button type="button" id="btn-toggle-senha" onclick="alternarVisibilidadeSenha()" class="btn-toggle-senha" aria-label="Mostrar código de acesso" aria-pressed="false" title="Mostrar código de acesso">
+                                <i id="icone-toggle-senha" class="fa-regular fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
-                    
+
                     <div class="pt-2">
                         <button type="submit" id="btn-submit-login" class="w-full btn-oya-login font-bold py-4 px-6 rounded-xl transition-all duration-300 flex items-center justify-between group">
                             <span>Aceder ao Portal da Corrente</span>
-                            <span class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center group-hover:translate-x-1 transition-transform">
+                            <span class="w-8 h-8 rounded-lg bg-white-15 flex items-center justify-center seta-avancar transition-transform">
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </span>
                         </button>
                     </div>
                 </form>
 
-                <div class="mt-10 pt-6 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                <div class="mt-10 pt-6 border-t border-slate-100 flex items-center justify-between text-eyebrow text-slate-400 font-medium">
                     <span>Acesso exclusivo para médiuns e direção</span>
-                    <span class="inline-flex items-center gap-1.5 text-[#8E2638] font-bold">
-                        <span class="w-2 h-2 rounded-full bg-[#A9D8E8] ring-2 ring-[#8E2638]/30"></span> Ambiente Seguro
+                    <span class="inline-flex items-center gap-1-5 text-oya-grena font-bold">
+                        <span class="w-2 h-2 rounded-full bg-iemanja-azul ring-oya-30"></span> Ambiente Seguro
                     </span>
                 </div>
             </div>
@@ -172,7 +186,7 @@
     </main>
 
     <footer class="w-full py-4 text-center text-xs text-slate-500 relative z-20">
-        <p class="font-semibold text-slate-600/80">Templo de Umbanda Ventos de Oyá &bull; Todos os direitos reservados</p>
+        <p class="font-semibold text-slate-600-soft">Templo de Umbanda Ventos de Oyá &bull; Todos os direitos reservados</p>
     </footer>
 
     <!-- JS EXCLUSIVO DO LOGIN -->

@@ -6,13 +6,198 @@ const usuarioAtivo = exigirSessao(false);
 let modoVisaoAtual = (usuarioAtivo && usuarioAtivo.is_admin) ? 'admin' : 'filho';
 
 let ervasCacheLocal = [];
+let idErvaEmEdicao = null;
 let objetivoErvaSelecionado = 'TODOS';
+let temperaturaErvaSelecionada = 'TODAS';
+let timerRenderErvasRealtime = null;
+let timerSyncErvasFallback = null;
+const timersBadgesComplementares = {};
+
+function sincronizarEstadoVisibilidadeAnimacoes() {
+    if (!document.body) return;
+    document.body.classList.toggle('aba-oculta', Boolean(document.hidden));
+}
+
+function inicializarControleAnimacoesVisibilidade() {
+    sincronizarEstadoVisibilidadeAnimacoes();
+    document.addEventListener('visibilitychange', sincronizarEstadoVisibilidadeAnimacoes);
+}
 
 function limparTextoCampo(valor) {
     if (valor === null || valor === undefined) return '';
     const txt = String(valor).trim();
     if (!txt || txt.toLowerCase() === 'null' || txt.toLowerCase() === 'undefined') return '';
     return txt;
+}
+
+function obterPreparoErva(erva) {
+    return limparTextoCampo(erva?.ervas_preparo) || limparTextoCampo(erva?.preparo);
+}
+
+function obterEvitarErva(erva) {
+    return limparTextoCampo(erva?.cuidados_evitar) || limparTextoCampo(erva?.evitar);
+}
+
+function ordenarCacheErvasPorOrixa(lista) {
+    return [...lista].sort((a, b) => {
+        const orixaA = limparTextoCampo(a?.orixa).toLowerCase();
+        const orixaB = limparTextoCampo(b?.orixa).toLowerCase();
+        return orixaA.localeCompare(orixaB, 'pt-PT', { sensitivity: 'base' });
+    });
+}
+
+function atualizarEstadoFormularioErva() {
+    const subtituloEl = document.getElementById('subtitulo-form-erva');
+    const tituloEl = document.getElementById('titulo-form-erva');
+    const textoBtnEl = document.getElementById('texto-btn-erva');
+    const btnSubmitEl = document.getElementById('btn-salvar-erva');
+    const btnCancelarEl = document.getElementById('btn-cancelar-edicao-erva');
+    const estaEditando = Boolean(idErvaEmEdicao);
+
+    if (subtituloEl) {
+        subtituloEl.innerText = estaEditando
+            ? 'Editar Banho ou Erva Existente'
+            : 'Direção Espiritual • Fundamentos';
+    }
+    if (tituloEl) {
+        tituloEl.innerText = estaEditando
+            ? 'Editar Banho ou Erva'
+            : 'Cadastrar Novo Banho ou Erva';
+    }
+    if (textoBtnEl) {
+        textoBtnEl.innerText = estaEditando
+            ? 'Salvar Alterações'
+            : 'Publicar no Guia de Ervas & Banhos';
+    }
+    if (btnSubmitEl) {
+        const icone = btnSubmitEl.querySelector('i');
+        if (icone) {
+            icone.className = estaEditando ? 'fa-solid fa-floppy-disk' : 'fa-solid fa-plus';
+        }
+    }
+    if (btnCancelarEl) {
+        btnCancelarEl.classList.toggle('hidden', !estaEditando);
+    }
+}
+
+export function cancelarEdicaoErva() {
+    idErvaEmEdicao = null;
+    document.getElementById('form-cadastro-erva')?.reset();
+    atualizarEstadoFormularioErva();
+    renderizarTudoErvas();
+}
+
+export function editarErvaBanho(id) {
+    const erva = ervasCacheLocal.find(item => String(item.id) === String(id));
+    if (!erva) {
+        mostrarToast('Erro', 'Não foi possível localizar o banho para edição.', 'erro');
+        return;
+    }
+
+    idErvaEmEdicao = erva.id;
+
+    const inputNome = document.getElementById('erva-nome');
+    const inputOrixa = document.getElementById('erva-orixa');
+    const selectObjetivo = document.getElementById('erva-objetivo');
+    const selectClassificacao = document.getElementById('erva-classificacao');
+    const selectModoUso = document.getElementById('erva-modo-uso');
+    const textareaPreparo = document.getElementById('erva-preparo');
+    const inputEvitar = document.getElementById('erva-evitar');
+
+    if (inputNome) inputNome.value = limparTextoCampo(erva.nome);
+    if (inputOrixa) inputOrixa.value = limparTextoCampo(erva.orixa);
+    if (selectObjetivo && erva.objetivo) selectObjetivo.value = erva.objetivo;
+    if (selectClassificacao && erva.classificacao) selectClassificacao.value = erva.classificacao;
+    if (selectModoUso && erva.modo_uso) selectModoUso.value = erva.modo_uso;
+    if (textareaPreparo) textareaPreparo.value = obterPreparoErva(erva);
+    if (inputEvitar) inputEvitar.value = obterEvitarErva(erva);
+
+    atualizarEstadoFormularioErva();
+    renderizarTudoErvas();
+
+    const boxForm = document.getElementById('box-form-erva-admin');
+    if (boxForm) {
+        boxForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (inputNome) {
+        inputNome.focus();
+    }
+}
+
+function agendarRenderErvasRealtime(esperaMs = 200) {
+    if (timerRenderErvasRealtime) {
+        clearTimeout(timerRenderErvasRealtime);
+    }
+    timerRenderErvasRealtime = setTimeout(() => {
+        timerRenderErvasRealtime = null;
+        renderizarTudoErvas();
+    }, esperaMs);
+}
+
+function agendarSyncErvasFallback(esperaMs = 200) {
+    if (timerSyncErvasFallback) {
+        clearTimeout(timerSyncErvasFallback);
+    }
+    timerSyncErvasFallback = setTimeout(() => {
+        timerSyncErvasFallback = null;
+        carregarErvasBanhos();
+    }, esperaMs);
+}
+
+function aplicarEventoRealtimeErvas(payload) {
+    if (!payload || !payload.eventType) {
+        agendarSyncErvasFallback(200);
+        return;
+    }
+
+    const evento = payload.eventType;
+    const novo = payload.new;
+    const antigo = payload.old;
+
+    if (evento === 'INSERT') {
+        if (!novo || novo.id === undefined || novo.id === null) {
+            agendarSyncErvasFallback(200);
+            return;
+        }
+        const semDuplicata = ervasCacheLocal.filter(item => String(item.id) !== String(novo.id));
+        ervasCacheLocal = ordenarCacheErvasPorOrixa([...semDuplicata, novo]);
+        agendarRenderErvasRealtime(200);
+        return;
+    }
+
+    if (evento === 'UPDATE') {
+        if (!novo || novo.id === undefined || novo.id === null) {
+            agendarSyncErvasFallback(200);
+            return;
+        }
+        const existe = ervasCacheLocal.some(item => String(item.id) === String(novo.id));
+        if (!existe) {
+            agendarSyncErvasFallback(200);
+            return;
+        }
+        ervasCacheLocal = ordenarCacheErvasPorOrixa(
+            ervasCacheLocal.map(item => (String(item.id) === String(novo.id) ? { ...item, ...novo } : item))
+        );
+        agendarRenderErvasRealtime(200);
+        return;
+    }
+
+    if (evento === 'DELETE') {
+        const idRemovido = antigo?.id ?? novo?.id;
+        if (idRemovido === undefined || idRemovido === null) {
+            agendarSyncErvasFallback(200);
+            return;
+        }
+        ervasCacheLocal = ervasCacheLocal.filter(item => String(item.id) !== String(idRemovido));
+        if (idErvaEmEdicao !== null && String(idErvaEmEdicao) === String(idRemovido)) {
+            cancelarEdicaoErva();
+            return;
+        }
+        agendarRenderErvasRealtime(200);
+        return;
+    }
+
+    agendarSyncErvasFallback(200);
 }
 
 function inicializarInterfacePorCargo() {
@@ -58,6 +243,7 @@ export function alternarModoVisaoErvas() {
     modoVisaoAtual = modoVisaoAtual === 'admin' ? 'filho' : 'admin';
     inicializarInterfacePorCargo();
     renderizarTudoErvas();
+    inicializarBadgesComplementares();
 }
 
 export async function carregarErvasBanhos() {
@@ -68,17 +254,18 @@ export async function carregarErvasBanhos() {
 
     if (error) {
         console.error('Erro ao carregar ervas_banhos:', error);
-        mostrarToast('Erro ao Carregar', error.message || 'Falha ao consultar ervas.');
+        mostrarToast('Erro', error.message || 'Falha ao consultar ervas.', 'erro');
         return;
     }
 
-    ervasCacheLocal = data || [];
+    ervasCacheLocal = ordenarCacheErvasPorOrixa(data || []);
     renderizarTudoErvas();
 }
 
 function renderizarTudoErvas() {
     filtrarErvasFilho();
     if (state.usuarioLogado && state.usuarioLogado.is_admin) {
+        atualizarEstadoFormularioErva();
         renderizarListaErvasAdmin(ervasCacheLocal);
     }
 }
@@ -103,6 +290,26 @@ export function selecionarObjetivoErva(objetivo) {
     filtrarErvasFilho();
 }
 
+export function selecionarTemperaturaErva(temperatura) {
+    const permitidas = ['TODAS', 'Quente', 'Morna', 'Fria'];
+    temperaturaErvaSelecionada = permitidas.includes(temperatura) ? temperatura : 'TODAS';
+
+    const mapaTemperaturas = {
+        'TODAS': 'tab-temp-TODAS',
+        'Quente': 'tab-temp-Quente',
+        'Morna': 'tab-temp-Morna',
+        'Fria': 'tab-temp-Fria'
+    };
+
+    Object.entries(mapaTemperaturas).forEach(([chave, idBtn]) => {
+        const btn = document.getElementById(idBtn);
+        if (!btn) return;
+        btn.className = (chave === temperaturaErvaSelecionada) ? 'filtro-objetivo-ativo' : 'filtro-objetivo-inativo';
+    });
+
+    filtrarErvasFilho();
+}
+
 export function filtrarErvasFilho() {
     const container = document.getElementById('container-ervas-filho');
     if (!container) return;
@@ -111,13 +318,16 @@ export function filtrarErvasFilho() {
     const orixaFiltro = document.getElementById('filtro-ervas-orixa')?.value || 'TODOS';
 
     const filtradas = ervasCacheLocal.filter(item => {
-        const preparoTexto = limparTextoCampo(item.ervas_preparo) || limparTextoCampo(item.preparo);
+        const preparoTexto = obterPreparoErva(item);
+        const evitarTexto = obterEvitarErva(item);
+        const classificacaoItem = limparTextoCampo(item.classificacao);
         const bateOrixa = orixaFiltro === 'TODOS' || (item.orixa && item.orixa.toLowerCase() === orixaFiltro.toLowerCase());
         const bateObjetivo = objetivoErvaSelecionado === 'TODOS' || (item.objetivo && item.objetivo.toLowerCase() === objetivoErvaSelecionado.toLowerCase());
-        const textoCompleto = `${item.nome || ''} ${item.orixa || ''} ${preparoTexto} ${item.objetivo || ''}`.toLowerCase();
+        const bateTemperatura = temperaturaErvaSelecionada === 'TODAS' || classificacaoItem.toLowerCase() === temperaturaErvaSelecionada.toLowerCase();
+        const textoCompleto = `${item.nome || ''} ${item.orixa || ''} ${classificacaoItem} ${preparoTexto} ${evitarTexto} ${item.objetivo || ''}`.toLowerCase();
         const bateBusca = !termoBusca || textoCompleto.includes(termoBusca);
 
-        return bateOrixa && bateObjetivo && bateBusca;
+        return bateOrixa && bateObjetivo && bateTemperatura && bateBusca;
     });
 
     if (filtradas.length === 0) {
@@ -162,11 +372,12 @@ function obterEstiloClassificacao(classificacao) {
 function criarCardErvaHtml(erva, isAdminCard = false) {
     const est = obterEstiloClassificacao(erva.classificacao);
     const isPescocoAbaixo = (erva.modo_uso || '').toLowerCase().includes('pescoço');
-    const preparoTexto = limparTextoCampo(erva.ervas_preparo) || limparTextoCampo(erva.preparo) || 'Modo de preparo não informado.';
-    const evitarTexto = limparTextoCampo(erva.cuidados_evitar) || limparTextoCampo(erva.evitar);
+    const preparoTexto = obterPreparoErva(erva) || 'Modo de preparo não informado.';
+    const evitarTexto = obterEvitarErva(erva);
+    const emEdicao = isAdminCard && idErvaEmEdicao !== null && String(idErvaEmEdicao) === String(erva.id);
 
     return `
-        <article class="card-erva-editorial space-y-4">
+        <article class="card-erva-editorial space-y-4 ${emEdicao ? 'ring-2 ring-[#8E2638]/40 border-[#8E2638]' : ''}">
             <div class="barra-topo-card ${est.barra}"></div>
 
             <div class="space-y-3">
@@ -180,6 +391,9 @@ function criarCardErvaHtml(erva, isAdminCard = false) {
                             <i class="fa-solid ${est.iconeTemp}"></i> ${erva.classificacao || 'Morna'}
                         </span>
                         ${isAdminCard ? `
+                            <button onclick="editarErvaBanho('${erva.id}')" type="button" title="Editar este banho" class="text-slate-400 hover:text-[#2b677a] w-7 h-7 rounded-lg hover:bg-[#A9D8E8]/30 flex items-center justify-center transition">
+                                <i class="fa-solid fa-pen-to-square text-xs"></i>
+                            </button>
                             <button onclick="apagarErvaBanho('${erva.id}')" type="button" title="Apagar este banho" class="text-slate-400 hover:text-[#8E2638] w-7 h-7 rounded-lg hover:bg-[#8E2638]/10 flex items-center justify-center transition">
                                 <i class="fa-solid fa-trash-can text-xs"></i>
                             </button>
@@ -244,18 +458,21 @@ export async function salvarErvaBanho(event) {
     const btn = document.getElementById('btn-salvar-erva');
     if (btn) btn.disabled = true;
 
+    const nomeVal = limparTextoCampo(document.getElementById('erva-nome').value);
+    const orixaVal = limparTextoCampo(document.getElementById('erva-orixa').value);
     const preparoVal = limparTextoCampo(document.getElementById('erva-preparo').value);
     const evitarVal = limparTextoCampo(document.getElementById('erva-evitar').value) || null;
+    const estaEditando = Boolean(idErvaEmEdicao);
 
-    if (!preparoVal) {
+    if (!nomeVal || !orixaVal || !preparoVal) {
         if (btn) btn.disabled = false;
-        mostrarToast("Campo Obrigatório", "Preencha as ervas e o modo de preparo antes de salvar.");
+        mostrarToast("Erro", "Preencha nome, Orixá e modo de preparo antes de salvar.", "erro");
         return;
     }
 
-    const novoRegisto = {
-        nome: document.getElementById('erva-nome').value.trim(),
-        orixa: document.getElementById('erva-orixa').value.trim(),
+    const dadosRegisto = {
+        nome: nomeVal,
+        orixa: orixaVal,
         objetivo: document.getElementById('erva-objetivo').value,
         classificacao: document.getElementById('erva-classificacao').value,
         modo_uso: document.getElementById('erva-modo-uso').value,
@@ -263,16 +480,25 @@ export async function salvarErvaBanho(event) {
         cuidados_evitar: evitarVal
     };
 
-    const { error } = await supabase.from('ervas_banhos').insert([novoRegisto]);
+    const { error } = estaEditando
+        ? await supabase.from('ervas_banhos').update(dadosRegisto).eq('id', idErvaEmEdicao)
+        : await supabase.from('ervas_banhos').insert([dadosRegisto]);
+
     if (btn) btn.disabled = false;
 
     if (!error) {
-        mostrarToast("Banho Publicado!", `"${novoRegisto.nome}" foi adicionado ao Guia de Ervas da corrente.`);
-        document.getElementById('form-ervas').querySelector('form').reset();
+        const eraEdicao = estaEditando;
+        cancelarEdicaoErva();
+        mostrarToast(
+            eraEdicao ? "Banho Atualizado!" : "Banho Publicado!",
+            eraEdicao
+                ? `As alterações de "${dadosRegisto.nome}" foram salvas.`
+                : `"${dadosRegisto.nome}" foi adicionado ao Guia de Ervas da corrente.`
+        );
         carregarErvasBanhos();
     } else {
-        console.error('Erro ao salvar banho:', error);
-        mostrarToast("Erro ao Salvar Banho", error.message || "Verifique as colunas e permissões da tabela ervas_banhos.");
+        console.error('Erro ao salvar/atualizar banho:', error);
+        mostrarToast("Erro", error.message || "Não foi possível salvar o banho no guia de ervas.", "erro");
     }
 }
 
@@ -280,11 +506,14 @@ export async function apagarErvaBanho(id) {
     if (confirm("Deseja remover este banho/erva do guia?")) {
         const { error } = await supabase.from('ervas_banhos').delete().eq('id', id);
         if (!error) {
+            if (idErvaEmEdicao !== null && String(idErvaEmEdicao) === String(id)) {
+                cancelarEdicaoErva();
+            }
             mostrarToast("Registo Removido", "O banho foi retirado do guia.");
             carregarErvasBanhos();
         } else {
             console.error('Erro ao apagar banho:', error);
-            mostrarToast("Erro ao Remover", error.message || "Não foi possível remover o banho.");
+            mostrarToast("Erro", error.message || "Não foi possível remover o banho.", "erro");
         }
     }
 }
@@ -364,47 +593,98 @@ export async function popularErvasPadrao() {
         carregarErvasBanhos();
     } else {
         console.error('Erro ao inserir guia base:', error);
-        mostrarToast("Erro ao Inserir Guia Base", error.message || "Falha ao inserir banhos padrão.");
+        mostrarToast("Erro", error.message || "Falha ao inserir os banhos padrão do guia.", "erro");
     }
 }
 
-async function atualizarBadgesComplementares() {
+function configurarBadgeComplementar(idElemento, total) {
+    const el = document.getElementById(idElemento);
+    if (!el) return;
+    const qtd = Number(total) || 0;
+    el.innerText = qtd;
+    el.classList.toggle('hidden', qtd <= 0);
+}
+
+async function atualizarBadgeComplementarPorTabela(tabela) {
     if (!state.usuarioLogado) return;
 
-    if (state.usuarioLogado.is_admin) {
-        const [resOracao, resDoacoes, resComps] = await Promise.all([
-            supabase.from('pedidos_oracao').select('id', { count: 'exact', head: true }),
-            supabase.from('doacoes_registros').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
-            supabase.from('comprovantes').select('id', { count: 'exact', head: true })
-        ]);
+    const visaoEfetiva = state.usuarioLogado.is_admin ? modoVisaoAtual : 'filho';
 
-        const setBadge = (id, count) => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.innerText = count || 0;
-            el.classList.toggle('hidden', !(count > 0));
-        };
+    if (visaoEfetiva === 'admin') {
+        if (tabela === 'pedidos_oracao') {
+            const { count, error } = await supabase
+                .from('pedidos_oracao')
+                .select('id', { count: 'exact', head: true });
+            if (!error) configurarBadgeComplementar('badge-oracao-admin', count);
+        } else if (tabela === 'doacoes_registros') {
+            const { count, error } = await supabase
+                .from('doacoes_registros')
+                .select('id', { count: 'exact', head: true })
+                .eq('status', 'pendente');
+            if (!error) configurarBadgeComplementar('badge-doacoes-admin', count);
+        } else if (tabela === 'comprovantes') {
+            const { count, error } = await supabase
+                .from('comprovantes')
+                .select('id', { count: 'exact', head: true });
+            if (!error) configurarBadgeComplementar('badge-comprovantes-menu', count);
+        }
+    } else if (tabela === 'festas' || tabela === 'festa_itens') {
+        const { data: festasFuturas, error: erroFestas } = await supabase
+            .from('festas')
+            .select('id')
+            .gte('data_festa', dataHoje);
 
-        setBadge('badge-oracao-admin', resOracao.count);
-        setBadge('badge-doacoes-admin', resDoacoes.count);
-        setBadge('badge-comprovantes-menu', resComps.count);
-    } else {
-        const [resFestas, resItens] = await Promise.all([
-            supabase.from('festas').select('id').gte('data_festa', dataHoje),
-            supabase.from('festa_itens').select('id, festa_id, filho_id')
-        ]);
-        const idsFestas = (resFestas.data || []).map(f => f.id);
-        const disponiveis = (resItens.data || []).filter(i => idsFestas.includes(i.festa_id) && !i.filho_id);
-        const badgeFestas = document.getElementById('badge-festas-filho');
-        if (badgeFestas) {
-            badgeFestas.innerText = disponiveis.length;
-            badgeFestas.classList.toggle('hidden', disponiveis.length === 0);
+        if (erroFestas) return;
+
+        const idsFestas = (festasFuturas || []).map(f => f.id);
+        if (idsFestas.length === 0) {
+            configurarBadgeComplementar('badge-festas-filho', 0);
+            return;
+        }
+
+        const { count, error: erroItens } = await supabase
+            .from('festa_itens')
+            .select('id', { count: 'exact', head: true })
+            .in('festa_id', idsFestas)
+            .is('filho_id', null);
+
+        if (!erroItens) {
+            configurarBadgeComplementar('badge-festas-filho', count);
         }
     }
 }
 
+function agendarBadgeComplementar(tabela, esperaMs = 200) {
+    const chave = (tabela === 'festas' || tabela === 'festa_itens') ? 'festas' : tabela;
+    if (timersBadgesComplementares[chave]) {
+        clearTimeout(timersBadgesComplementares[chave]);
+    }
+    timersBadgesComplementares[chave] = setTimeout(() => {
+        delete timersBadgesComplementares[chave];
+        atualizarBadgeComplementarPorTabela(tabela);
+    }, esperaMs);
+}
+
+function inicializarBadgesComplementares() {
+    if (!state.usuarioLogado) return;
+
+    const visaoEfetiva = state.usuarioLogado.is_admin ? modoVisaoAtual : 'filho';
+    if (visaoEfetiva === 'admin') {
+        atualizarBadgeComplementarPorTabela('pedidos_oracao');
+        atualizarBadgeComplementarPorTabela('doacoes_registros');
+        atualizarBadgeComplementarPorTabela('comprovantes');
+    } else {
+        atualizarBadgeComplementarPorTabela('festas');
+    }
+}
+
 supabase.channel('ervas-banhos-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'ervas_banhos' }, () => carregarErvasBanhos())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ervas_banhos' }, (payload) => aplicarEventoRealtimeErvas(payload))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_oracao' }, () => agendarBadgeComplementar('pedidos_oracao'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'doacoes_registros' }, () => agendarBadgeComplementar('doacoes_registros'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comprovantes' }, () => agendarBadgeComplementar('comprovantes'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'festas' }, () => agendarBadgeComplementar('festas'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'festa_itens' }, () => agendarBadgeComplementar('festa_itens'))
     .subscribe();
 
 Object.assign(window, {
@@ -412,13 +692,18 @@ Object.assign(window, {
     alternarModoVisaoErvas,
     filtrarErvasFilho,
     selecionarObjetivoErva,
+    selecionarTemperaturaErva,
     salvarErvaBanho,
+    editarErvaBanho,
+    cancelarEdicaoErva,
     apagarErvaBanho,
     popularErvasPadrao
 });
 
+inicializarControleAnimacoesVisibilidade();
+
 if (usuarioAtivo) {
     inicializarInterfacePorCargo();
     carregarErvasBanhos();
-    atualizarBadgesComplementares();
+    inicializarBadgesComplementares();
 }

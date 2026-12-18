@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atendimentos &amp; Passe | Templo de Umbanda Ventos de Oyá</title>
+    <meta name="theme-color" content="#8E2638">
+    <link rel="icon" type="image/png" href="../shared/logo.png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/global.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="atendimentos-body">
+    <div class="textura-linho" aria-hidden="true"></div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="marca-grupo">
+                <div class="logo-moldura">
+                    <img src="../shared/logo.png" alt="Ventos de Oyá" class="logo-templo">
+                </div>
+                <div>
+                    <span class="eyebrow">Organização da Gira</span>
+                    <h1 class="titulo-pagina">Atendimentos &amp; Passe / Consulta</h1>
+                </div>
+            </div>
+
+            <nav class="acoes-topo" aria-label="Navegação do módulo">
+                <a href="../agendar-gira/index.html" class="btn-editorial-outline link-voltar">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    <span>Voltar</span>
+                </a>
+                <button type="button" id="btn-sair" class="btn-sair" aria-label="Sair da sessão">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="conteudo-principal">
+        <p class="aviso-privacidade">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            Registro operacional sem dados sensíveis: utilize apenas senha/ficha ou primeiro nome.
+        </p>
+
+        <section class="resumo-grid" aria-label="Resumo da fila">
+            <article class="metrica-card">
+                <span class="metrica-label">Aguardando</span>
+                <strong id="kpi-aguardando" class="metrica-valor">0</strong>
+            </article>
+            <article class="metrica-card">
+                <span class="metrica-label">Em Atendimento</span>
+                <strong id="kpi-em-atendimento" class="metrica-valor">0</strong>
+            </article>
+            <article class="metrica-card">
+                <span class="metrica-label">Concluídos</span>
+                <strong id="kpi-concluidos" class="metrica-valor">0</strong>
+            </article>
+            <article class="metrica-card">
+                <span class="metrica-label">Total na Data</span>
+                <strong id="kpi-total" class="metrica-valor">0</strong>
+            </article>
+        </section>
+
+        <div class="layout-grid">
+            <section class="card-form" aria-labelledby="titulo-form-fila">
+                <div class="card-cabecalho">
+                    <span class="eyebrow">Direção</span>
+                    <h2 id="titulo-form-fila" class="card-titulo">Adicionar à Fila</h2>
+                </div>
+
+                <form id="form-fila" class="formulario-fila">
+                    <div class="linha-dupla">
+                        <div class="campo-grupo">
+                            <label for="fila-data" class="label-grande">Data da gira</label>
+                            <input type="date" id="fila-data" required class="input-grande">
+                        </div>
+
+                        <div class="campo-grupo">
+                            <label for="fila-ficha" class="label-grande">Senha / Identificação</label>
+                            <input type="text" id="fila-ficha" required maxlength="32" class="input-grande" placeholder="Ex.: A-01 ou Maria">
+                        </div>
+                    </div>
+
+                    <div class="linha-dupla">
+                        <div class="campo-grupo">
+                            <label for="fila-tipo" class="label-grande">Tipo</label>
+                            <select id="fila-tipo" class="input-grande">
+                                <option value="assistencia">Assistência</option>
+                                <option value="orientacao">Orientação</option>
+                                <option value="gira_aberta">Gira aberta</option>
+                            </select>
+                        </div>
+
+                        <div class="campo-grupo">
+                            <label for="fila-linha" class="label-grande">Linha / Espaço</label>
+                            <input type="text" id="fila-linha" maxlength="60" class="input-grande" placeholder="Ex.: Caboclos, Pretos Velhos">
+                        </div>
+                    </div>
+
+                    <div class="campo-grupo">
+                        <label for="fila-obs" class="label-grande">Observações gerais</label>
+                        <textarea id="fila-obs" rows="3" maxlength="300" class="input-grande textarea-obs" placeholder="Ex.: Prioridade mobilidade, acompanha criança, aguarda passe"></textarea>
+                    </div>
+
+                    <button type="submit" id="btn-adicionar-fila" class="btn-primario">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Incluir na Ordem</span>
+                    </button>
+                </form>
+            </section>
+
+            <section class="card-lista" aria-labelledby="titulo-lista-fila">
+                <div class="lista-cabecalho">
+                    <div>
+                        <span class="eyebrow">Ordem do Dia</span>
+                        <h2 id="titulo-lista-fila" class="card-titulo">Fila de Atendimentos</h2>
+                    </div>
+
+                    <div class="filtros-grupo" role="group" aria-label="Filtrar fila">
+                        <button type="button" class="filtro-btn ativo" data-filtro="todos">Todos</button>
+                        <button type="button" class="filtro-btn" data-filtro="aguardando">Aguardando</button>
+                        <button type="button" class="filtro-btn" data-filtro="em_atendimento">Em curso</button>
+                        <button type="button" class="filtro-btn" data-filtro="concluido">Concluídos</button>
+                    </div>
+                </div>
+
+                <div id="lista-fila" class="lista-itens">
+                    <p class="estado-vazio">A carregar fila...</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

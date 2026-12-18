@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Caderno de Pontos & Doutrina | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DESTE MÓDULO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DESTE MÓDULO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -38,6 +37,18 @@
     <!-- CONTENTOR DE NOTIFICAÇÕES (TOASTS) -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
 
+    <!-- CONTROLO RÁPIDO PARA SAIR DO MODO LEITURA / CONGÁ -->
+    <div id="barra-sair-conga" class="barra-sair-conga hidden no-print" role="region" aria-label="Controlo do Modo Congá">
+        <span class="conga-badge">
+            <i class="fa-solid fa-fire-flame-curved" aria-hidden="true"></i>
+            <span>Modo Congá</span>
+        </span>
+        <button onclick="alternarModoConga()" type="button" class="btn-sair-conga">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            <span>Sair da Leitura</span>
+        </button>
+    </div>
+
     <!-- HEADER EDITORIAL -->
     <header class="w-full sticky top-0 z-40 border-b border-[#8E2638]/12 bg-[#F5F0E8]/85 backdrop-blur-md no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -54,8 +65,13 @@
                     </div>
                 </div>
 
-                <!-- Ações Globais e Alternador Admin/Filho -->
+                <!-- Ações Globais, Modo Congá e Alternador Admin/Filho -->
                 <div class="flex items-center gap-2.5">
+                    <button onclick="alternarModoConga()" id="btn-modo-conga" type="button" aria-pressed="false" class="bg-white hover:bg-[#F5F0E8] text-[#8E2638] border border-[#8E2638]/25 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-book-open"></i>
+                        <span id="label-modo-conga" class="hidden sm:inline">Modo Congá</span>
+                    </button>
+
                     <button onclick="alternarModoVisaoDoutrina()" id="btn-alternar-visao" type="button" class="hidden bg-white hover:bg-[#A9D8E8]/30 text-slate-700 border border-[#8E2638]/20 text-xs font-bold px-3.5 py-2 rounded-full transition flex items-center gap-2 shadow-sm">
                         <i class="fa-solid fa-repeat text-[#8E2638]"></i>
                         <span id="label-alternar-visao" class="hidden sm:inline">Visão do Filho</span>
@@ -106,7 +122,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO DO FILHO (EXIBIDA PARA MÉDIUNS) -->
-                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-filho" aria-label="Navegação do Filho" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../painel-filho/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-solid fa-house text-xs"></i>
                         <span>Meu Painel</span>
@@ -135,7 +151,7 @@
                 </nav>
 
                 <!-- BARRA DE NAVEGAÇÃO ADMINISTRATIVA (EXIBIDA PARA DIREÇÃO) -->
-                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav id="nav-barra-admin" aria-label="Menu Administrativo" class="hidden pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../agendar-gira/index.html" class="nav-pilula-inativa shrink-0">
                         <i class="fa-regular fa-calendar-plus text-xs"></i>
                         <span>Giras &amp; Avisos</span>
@@ -196,7 +212,7 @@
                 <div class="barra-topo-card bg-gradient-to-r from-[#8E2638] via-[#A9D8E8] to-[#8E2638]"></div>
 
                 <!-- CABEÇALHO E FILTROS DE PESQUISA / LINHA DE TRABALHO -->
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#8E2638]/10 pb-6">
+                <div class="filtros-doutrina-area flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#8E2638]/10 pb-6">
                     <div class="flex items-center gap-3.5">
                         <div class="icone-editorial-grena">
                             <i class="fa-solid fa-drum text-base"></i>
@@ -234,7 +250,7 @@
                 </div>
 
                 <!-- BOTÕES DE FILTRO RÁPIDO POR TIPO DE CONTEÚDO -->
-                <div class="flex flex-wrap gap-2">
+                <div class="filtros-doutrina-area flex flex-wrap gap-2">
                     <button onclick="selecionarTipoDoutrina('TODOS')" id="tab-tipo-TODOS" type="button" class="filtro-doutrina-ativo">
                         Todos
                     </button>
@@ -266,7 +282,7 @@
              ========================================================================= -->
         <section id="form-doutrina" class="hidden space-y-8">
             
-            <!-- FORMULÁRIO DE PUBLICAÇÃO DE PONTO, REZA OU REGRA -->
+            <!-- FORMULÁRIO DE PUBLICAÇÃO E EDIÇÃO DE PONTO, REZA OU REGRA -->
             <div class="pro-card p-6 sm:p-8 relative overflow-hidden">
                 <div class="barra-topo-card bg-[#8E2638]"></div>
 
@@ -277,7 +293,7 @@
                         </div>
                         <div>
                             <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8E2638] block">Direção Espiritual &bull; Curimba &amp; Preceitos</span>
-                            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Adicionar Novo Ponto, Reza ou Regra</h3>
+                            <h3 id="titulo-form-doutrina" class="text-lg sm:text-xl font-extrabold text-slate-900">Adicionar Novo Ponto, Reza ou Regra</h3>
                         </div>
                     </div>
 
@@ -287,7 +303,7 @@
                     </button>
                 </div>
 
-                <form onsubmit="salvarDoutrina(event)" class="space-y-5">
+                <form id="form-cadastro-doutrina" onsubmit="salvarDoutrina(event)" class="space-y-5">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label for="doutrina-tipo" class="label-grande">Tipo de Conteúdo:</label>
@@ -334,10 +350,14 @@
                         <textarea id="doutrina-letra" rows="5" required placeholder="Escreva aqui a letra completa do ponto cantado, a oração ou a explicação da regra da casa..." class="input-grande resize-none"></textarea>
                     </div>
 
-                    <div class="pt-2">
-                        <button type="submit" id="btn-salvar-doutrina" class="w-full btn-oya-acao font-extrabold py-4 px-5 rounded-xl transition shadow-md flex items-center justify-center gap-2">
+                    <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                        <button type="submit" id="btn-salvar-doutrina" class="flex-1 btn-oya-acao font-extrabold py-4 px-5 rounded-xl transition shadow-md flex items-center justify-center gap-2">
                             <i class="fa-solid fa-plus"></i>
                             <span>Publicar no Caderno da Corrente</span>
+                        </button>
+                        <button type="button" id="btn-cancelar-edicao-doutrina" onclick="cancelarEdicaoDoutrina()" class="hidden bg-white hover:bg-[#F5F0E8] text-slate-700 border border-[#8E2638]/25 font-extrabold py-4 px-5 rounded-xl transition flex items-center justify-center gap-2 shrink-0">
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>Cancelar Edição</span>
                         </button>
                     </div>
                 </form>

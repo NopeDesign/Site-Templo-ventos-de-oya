@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Presenças | Templo de Umbanda Ventos de Oyá</title>
+    <meta name="theme-color" content="#8E2638">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" type="image/png" href="../shared/logo.png">
+    <link rel="apple-touch-icon" href="../shared/logo.png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/global.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="historico-body">
+    <div class="textura-linho" aria-hidden="true"></div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="marca-grupo">
+                <div class="logo-moldura">
+                    <img src="../shared/logo.png" alt="Templo de Umbanda Ventos de Oyá" class="logo-templo">
+                </div>
+                <div>
+                    <span class="eyebrow">Direção Espiritual</span>
+                    <h1 class="titulo-pagina">Histórico de Presenças</h1>
+                </div>
+            </div>
+
+            <nav class="acoes-topo" aria-label="Navegação do módulo">
+                <a href="../agendar-gira/index.html" class="btn-editorial-outline link-voltar">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    <span>Voltar</span>
+                </a>
+                <button type="button" id="btn-sair" class="btn-sair" aria-label="Encerrar sessão">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="conteudo-principal">
+        <section class="hero-historico">
+            <span class="hero-badge">
+                <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                Acompanhamento da Corrente
+            </span>
+            <h2 class="hero-titulo">Assiduidade por Médium</h2>
+            <p class="hero-texto">
+                Consulte o histórico recente de presenças, ausências justificadas e falta de resposta de cada filho para identificar rapidamente quem precisa de apoio.
+            </p>
+        </section>
+
+        <!-- MÉTRICAS RÁPIDAS -->
+        <section class="metricas-grid" aria-label="Resumo geral de assiduidade">
+            <div class="metrica-card">
+                <span class="metrica-label">Médiuns na corrente</span>
+                <strong id="metrica-total-mediuns" class="metrica-valor">0</strong>
+            </div>
+            <div class="metrica-card">
+                <span class="metrica-label">Assiduidade média</span>
+                <strong id="metrica-assiduidade" class="metrica-valor">0%</strong>
+            </div>
+            <div class="metrica-card alerta">
+                <span class="metrica-label">Precisam de apoio</span>
+                <strong id="metrica-apoio" class="metrica-valor">0</strong>
+            </div>
+        </section>
+
+        <!-- FILTROS, DETALHE INDIVIDUAL E LISTA -->
+        <section class="card-bloco" aria-label="Lista de histórico por médium">
+            <div class="barra-filtros">
+                <div class="campo-busca-wrap">
+                    <label for="busca-medium" class="sr-only">Pesquisar médium por nome</label>
+                    <i class="fa-solid fa-magnifying-glass icone-busca" aria-hidden="true"></i>
+                    <input type="search" id="busca-medium" class="input-grande input-busca" placeholder="Pesquisar médium pelo nome...">
+                </div>
+
+                <div>
+                    <label for="janela-giras" class="sr-only">Janela de giras</label>
+                    <select id="janela-giras" class="input-grande">
+                        <option value="5">Últimas 5 giras</option>
+                        <option value="10" selected>Últimas 10 giras</option>
+                        <option value="20">Últimas 20 giras</option>
+                        <option value="0">Todas as giras</option>
+                    </select>
+                </div>
+
+                <button type="button" id="btn-filtro-apoio" class="btn-filtro-apoio" aria-pressed="false">
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span>Só quem precisa de apoio</span>
+                </button>
+            </div>
+
+            <!-- PAINEL EXPANSÍVEL DO MÉDIUM SELECIONADO -->
+            <div id="painel-detalhe-medium" class="painel-detalhe hidden" aria-live="polite"></div>
+
+            <!-- CARDS DE MÉDIUNS -->
+            <div id="lista-historico-mediuns" class="lista-mediuns">
+                <p class="estado-vazio">A carregar histórico de presenças...</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="rodape">
+        <p>Templo de Umbanda Ventos de Oyá &bull; Caboclo Pena Branca e Mãe Benedita</p>
+    </footer>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

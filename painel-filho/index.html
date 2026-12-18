@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Meu Painel | Templo de Umbanda Ventos de Oyá</title>
     
     <!-- CONFIGURAÇÃO PWA -->
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" href="../shared/logo.png">
     <link rel="apple-touch-icon" href="../shared/logo.png">
 
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- CSS GLOBAL COMPARTILHADO E CSS EXCLUSIVO DO PAINEL DO FILHO -->
+    <!-- CSS GLOBAL COMPARTILHADO E CSS ESTÁTICO COMPILADO DO PAINEL DO FILHO -->
     <link rel="stylesheet" href="../shared/global.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -95,7 +94,7 @@
                 <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
                         <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.15em] bg-white/10 text-[#A9D8E8] backdrop-blur-sm border border-[#A9D8E8]/25 mb-3">
-                            <span class="w-2 h-2 rounded-full bg-[#A9D8E8] animate-pulse"></span> Membro Ativo da Corrente
+                            <span class="w-2 h-2 rounded-full bg-[#A9D8E8]"></span> Membro Ativo da Corrente
                         </span>
                         <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
                             Axé, <span id="user-nome-display" class="text-[#A9D8E8] capitalize"></span>
@@ -112,7 +111,7 @@
                 </div>
 
                 <!-- BARRA DE NAVEGAÇÃO MODULAR (LINKS DIRETOS PARA AS PASTAS DO FILHO) -->
-                <nav aria-label="Navegação do Filho" class="pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <nav aria-label="Navegação do Filho" class="pt-5 border-t border-white/15 flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible custom-scroll pb-1">
                     <a href="../painel-filho/index.html" id="btn-filho-painel" class="nav-pilula-ativa shrink-0">
                         <i class="fa-solid fa-house text-xs"></i>
                         <span>Meu Painel</span>
@@ -156,7 +155,7 @@
                     <p class="text-xs text-slate-600 font-medium mt-0.5">A direção liberou o seu acesso para atualizar os seus dados de Ori, mochila de guias e assinar digitalmente o termo da casa.</p>
                 </div>
             </div>
-            <a href="../fichas-cadastrais/index.html" onclick="if(window.abrirModalFichaCadastralFilho){ event.preventDefault(); abrirModalFichaCadastralFilho(); }" class="w-full sm:w-auto bg-[#8E2638] hover:bg-[#681927] text-white font-extrabold text-xs px-6 py-3.5 rounded-xl transition shadow-md shrink-0 flex items-center justify-center gap-2">
+            <a href="../fichas-cadastrais/index.html" class="w-full sm:w-auto bg-[#8E2638] hover:bg-[#681927] text-white font-extrabold text-xs px-6 py-3.5 rounded-xl transition shadow-md shrink-0 flex items-center justify-center gap-2">
                 <i class="fa-solid fa-pen-nib"></i>
                 <span>Preencher e Assinar Ficha</span>
             </a>
@@ -306,7 +305,7 @@
                 <!-- CARD 5: CALENDÁRIO DE GIRAS + CHECK-IN DE PRESENÇA -->
                 <section class="pro-card p-6 sm:p-8 relative overflow-hidden">
                     <div class="barra-topo-card bg-gradient-to-r from-[#8E2638] via-[#A9D8E8] to-[#8E2638]"></div>
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                         <div class="flex items-center gap-3.5">
                             <div class="icone-editorial-grena">
                                 <i class="fa-regular fa-calendar-check text-base"></i>
@@ -319,6 +318,12 @@
                         <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#8E2638] bg-[#8E2638]/10 border border-[#8E2638]/20 px-3.5 py-1.5 rounded-full w-fit">
                             <i class="fa-solid fa-user-check"></i> Check-in da Corrente Ativo
                         </span>
+                    </div>
+                    <div class="mb-5">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#8E2638]/60 text-xs"></i>
+                            <input type="text" id="filtro-giras-busca" oninput="filtrarGirasFilho()" placeholder="Buscar gira por linha de trabalho ou data (ex: Caboclo, 20/12)..." class="input-grande pl-10 py-2.5 text-xs">
+                        </div>
                     </div>
                     <div id="container-giras">
                         <div class="text-center py-12 text-slate-400">

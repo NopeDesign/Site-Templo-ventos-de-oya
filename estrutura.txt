@@ -1,86 +1,93 @@
 📁 ventos-de-oya/
 │
-├── 📄 index.html                  (Tela de Login) x
-├── 📄 style.css                   (CSS apenas do Login) x
-├── 📄 script.js                   (JS apenas do Login) x
-├── 📄 manifest.json               (Configuração PWA) x
-├── 📄 sw.js                       (Service Worker) x
+├── 📄 index.html                  (Tela de Login — sem Tailwind CDN, zoom livre, autocomplete) ✓
+├── 📄 style.css                   (CSS estático compilado do Login + animações pausáveis) ✓
+├── 📄 script.js                   (RPC autenticar_filho, homónimos, throttle, iOS/SW update) ✓
+├── 📄 manifest.json               (PWA — ícones any + maskable dedicados) ✓
+├── 📄 sw.js                       (Service Worker v7 — SWR estáticos, Network-First HTML, subpastas) ✓
 │
-├── 📁 shared/                     (Arquivos base compartilhados por todas as pastas) x
-│   ├── 📄 config.js               (Conexão Supabase e estado do usuário) x
-│   ├── 📄 global.css              (Fonte e estilos padrão dos cards/botões) x
-│   └── 🖼️ logo.svg                (Logo do terreiro) x
+├── 📁 shared/                     (Arquivos base compartilhados por todas as pastas) ✓
+│   ├── 📄 config.js               (Conexão Supabase, estado, toasts, moeda/data BR) ✓
+│   ├── 📄 global.css              (Variáveis #8E2638 / #A9D8E8 / #F5F0E8, foco, tipografia) ✓
+│   ├── 🖼️ logo.png                (Logo principal do terreiro — purpose: "any") ✓
+│   └── 🖼️ logo-maskable.png       (Ícone Android com ~20% de margem de segurança) ✓
 │
-├── 📁 painel-filho/               (Tela Inicial do Filho: Resumo, Avisos, Giras e PIX) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 painel-filho/               (Tela Inicial do Filho: Resumo, Avisos, Giras, PIX e Preceitos) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 agendar-gira/               (Agendar Gira, Lista de Presença e Criar Avisos) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
-│ 
-├── 📁 cargos-postos/              (Cargos Fixos da Casa e Escala da Gira) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 agendar-gira/               (Agendar Gira, Lista de Presença e Criar Avisos) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 ponto-irradiacao/           (Caixa de Pedidos de Oração - Visão Filho e Admin) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 cargos-postos/              (Cargos Fixos da Casa e Escala da Gira) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 festas-listas/              (Lista Colaborativa "Quem Leva o Quê" - Filho e Admin) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 ponto-irradiacao/           (Caixa de Pedidos de Oração — Visão Filho e Admin) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 ervas-banhos/               (Guia Interativo de Ervas e Banhos - Filho e Admin) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 festas-listas/              (Lista Colaborativa "Quem Leva o Quê" — Filho e Admin) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 doacoes/                    (Central de Doações, PIX e Campanhas - Filho e Admin) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 ervas-banhos/               (Guia Interativo de Ervas e Banhos — Filho e Admin) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 pontos-doutrina/            (Caderno de Pontos, Áudios e Regras - Filho e Admin) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 doacoes/                    (Central de Doações, PIX e Campanhas — Filho e Admin) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 escala-faxina/              (Gestão de Grupos e Datas de Limpeza) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 pontos-doutrina/            (Caderno de Pontos, Áudios e Regras — Filho e Admin) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 filhos-mensalidades/        (Cadastro de Filhos, Comprovantes e Ficha Financeira) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 escala-faxina/              (Gestão de Grupos e Datas de Limpeza) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
-├── 📁 fichas-cadastrais/          (Ficha Oficial com Ori, Saúde e Assinatura no Canvas) x
-│   ├── 📄 index.html x
-│   ├── 📄 style.css x
-│   └── 📄 script.js x
+├── 📁 filhos-mensalidades/        (Cadastro de Filhos, Comprovantes e Ficha Financeira) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
+│
+├── 📁 fichas-cadastrais/          (Ficha Oficial com Ori, Saúde e Assinatura no Canvas) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
+│
+├── 📁 preceitos-obrigacoes/       (Calendário Pessoal de Preceitos, Resguardos e Prazos) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
+│
+├── 📁 mochila-ferramentas/        (Inventário Pessoal: Guias, Velas, Pemba, Pontos e Itens no Terreiro) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
+│
+├── 📁 atendimentos-passe/         (Fila, Ordem e Observações Gerais de Passe/Consulta sem Dados Sensíveis) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
+│
+├── 📁 emprestimos-materiais/      (Controle de Empréstimos: Livros, Instrumentos, Toalhas e Manutenção) ✓
+│   ├── 📄 index.html
+│   ├── 📄 style.css
+│   └── 📄 script.js
 │
 └── 📁 caixa-financeiro/           (Fluxo de Caixa Entradas/Saídas e Base de Dados)
     ├── 📄 index.html
     ├── 📄 style.css
     └── 📄 script.js
-
-
-
-
-
-
-
-
-
-cores site
-
-#8E2638
-#A9D8E8
-#F5F0E8

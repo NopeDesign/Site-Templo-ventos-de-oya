@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checklist de Gira | Templo de Umbanda Ventos de Oyá</title>
+    <meta name="theme-color" content="#8E2638">
+    <link rel="icon" type="image/png" href="../shared/logo.png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/global.css">
+    <link rel="stylesheet" href="/checklist-gira/style.css">
+</head>
+<body class="checklist-body">
+    <div class="textura-linho" aria-hidden="true"></div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="marca-grupo">
+                <div class="logo-moldura">
+                    <img src="../shared/logo.png" alt="Ventos de Oyá" class="logo-templo">
+                </div>
+                <div>
+                    <span class="eyebrow">Apoio &amp; Direção</span>
+                    <h1 class="titulo-pagina">Checklist de Abertura &amp; Fechamento</h1>
+                </div>
+            </div>
+
+            <nav class="acoes-topo" aria-label="Navegação do módulo">
+                <a href="../agendar-gira/index.html" class="btn-editorial-outline link-voltar">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    <span>Voltar</span>
+                </a>
+                <button type="button" id="btn-sair" class="btn-sair" aria-label="Sair da sessão">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="conteudo-principal">
+        <section class="barra-controle" aria-label="Data e progresso do checklist">
+            <div class="controle-data">
+                <label for="checklist-data" class="label-grande">Data da gira</label>
+                <input type="date" id="checklist-data" class="input-grande">
+            </div>
+
+            <div class="progresso-box">
+                <div class="progresso-topo">
+                    <span class="progresso-label">Progresso do dia</span>
+                    <strong id="texto-progresso" class="progresso-valor">0 / 0 concluídos</strong>
+                </div>
+                <div class="progresso-trilha" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-progresso-wrap">
+                    <div id="barra-progresso-fill" class="progresso-fill"></div>
+                </div>
+            </div>
+
+            <button type="button" id="btn-inserir-padrao" class="btn-secundario">
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                <span>Carregar Itens Padrão</span>
+            </button>
+        </section>
+
+        <section class="card-novo-item" aria-labelledby="titulo-novo-item">
+            <h2 id="titulo-novo-item" class="card-subtitulo">Adicionar item personalizado</h2>
+            <form id="form-novo-item" class="form-inline">
+                <select id="novo-fase" class="input-grande select-fase" aria-label="Fase do checklist">
+                    <option value="abertura">Abertura</option>
+                    <option value="fechamento">Fechamento</option>
+                </select>
+                <input type="text" id="novo-item" required maxlength="140" class="input-grande input-item" placeholder="Ex.: Conferir velas brancas no congá, recolher copos...">
+                <button type="submit" id="btn-add-item" class="btn-primario">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    <span>Adicionar</span>
+                </button>
+            </form>
+        </section>
+
+        <div class="fases-grid">
+            <section class="card-fase" aria-labelledby="titulo-abertura">
+                <div class="fase-cabecalho">
+                    <div>
+                        <span class="eyebrow">Antes dos Trabalhos</span>
+                        <h2 id="titulo-abertura" class="card-titulo">Abertura da Gira</h2>
+                    </div>
+                    <span id="badge-abertura" class="badge-contagem">0/0</span>
+                </div>
+                <div id="lista-abertura" class="lista-itens">
+                    <p class="estado-vazio">A carregar itens de abertura...</p>
+                </div>
+            </section>
+
+            <section class="card-fase" aria-labelledby="titulo-fechamento">
+                <div class="fase-cabecalho">
+                    <div>
+                        <span class="eyebrow">Após os Trabalhos</span>
+                        <h2 id="titulo-fechamento" class="card-titulo">Fechamento da Gira</h2>
+                    </div>
+                    <span id="badge-fechamento" class="badge-contagem">0/0</span>
+                </div>
+                <div id="lista-fechamento" class="lista-itens">
+                    <p class="estado-vazio">A carregar itens de fechamento...</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

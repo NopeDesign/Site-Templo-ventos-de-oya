@@ -357,9 +357,28 @@
     animation: giroHeroSuave 75s linear infinite;
 }
 
+body.aba-oculta .ornamento-hero-oya {
+    animation-play-state: paused;
+}
+
 @keyframes giroHeroSuave {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ornamento-hero-oya {
+        animation: none !important;
+    }
+
+    .transition,
+    .nav-pilula-ativa,
+    .nav-pilula-inativa,
+    .input-escuro-doacao,
+    .btn-oya-acao,
+    .barra-progresso-preenchimento {
+        transition: none !important;
+    }
 }
 
 /* --- PÍLULAS DE NAVEGAÇÃO --- */
